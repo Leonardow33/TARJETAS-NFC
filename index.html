@@ -957,6 +957,17 @@
           </ol>
           <p class="note" style="margin:4px 0 2px">Sin acceso al perfil: busca el negocio en el "Place ID Finder" de Google y usa <code>https://search.google.com/local/writereview?placeid=PLACE_ID</code>.</p>
         </details>
+        <div class="glabel" style="margin-top:14px">QR de pago (opcional)</div>
+        <p class="note" style="margin:0 0 8px">Sube la captura del QR de <b>Yape o Plin</b> del negocio: la app lo lee y lo dibuja nítido. Así el soporte sirve para dos cosas: <b>acercar el celular</b> abre el link de arriba (chip NFC) y <b>escanear</b> paga. Úsalo con el modelo "Doble: NFC + pago" o "Paga aquí", o agrégalo a cualquier diseño.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <label class="btn" for="s-payfile" id="s-paylbl">Subir QR de pago</label>
+          <button class="btn hidden" id="s-payadd">Agregar al diseño</button>
+          <label class="btn hidden" for="s-paylogo" id="s-paylogolbl">Logo del pago</label>
+          <button class="linkbtn hidden" id="s-paydel">Quitar QR de pago</button>
+        </div>
+        <input type="file" id="s-payfile" accept="image/*">
+        <input type="file" id="s-paylogo" accept="image/*">
+        <p class="note" id="s-paynote" style="margin:6px 0 0"></p>
         <div class="glabel" style="margin-top:14px">Editar modelos</div>
         <p class="note" style="margin:0 0 8px">Elige un modelo, cámbialo en la vista previa (textos, colores, posiciones) y guárdalo. El logo queda como espacio "TU LOGO" para cada cliente.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -3021,10 +3032,15 @@
       cols: ["#9c3f2b", "#963a27", "#a4452f", "#8f3726", "#a0432f"], d: "60,18,10", l: "210,130,100", gl: 0.04, bh: 6.6, bl: 20, gap: 0.9, rr: 0.3, seed: 59 },
     subway: { name: "Azulejo blanco", bg: "#eceae6", ink: "#1e1e1e", kind: "brick", grout: "#bcb8b1", gd: "90,88,84",
       cols: ["#f4f3f0", "#efeeea", "#f7f6f3", "#ebe9e4"], d: "150,148,140", l: "255,255,255", gl: 0.2, bh: 7.5, bl: 15, gap: 0.8, rr: 0.9, seed: 67 },
-    gingham: { name: "Mantel a cuadros", bg: "#bb3d43", ink: "#ffffff", dark: true, kind: "gingham", base: "#b3222b", l: "255,245,236", a: 0.2, d: "70,0,6", cw: 4.2, seed: 61 }
+    gingham: { name: "Mantel a cuadros", bg: "#bb3d43", ink: "#ffffff", dark: true, kind: "gingham", base: "#b3222b", l: "255,245,236", a: 0.2, d: "70,0,6", cw: 4.2, seed: 61 },
+    // Multicolor: salpicaduras, brochazos (colores de una carta de comida rápida) y acuarela. El centro queda más limpio para el texto.
+    splash: { name: "Salpicaduras de color", bg: "#f3efe6", ink: "#111318", kind: "splash", base: "#fbfaf6", pal: ["#ffc400", "#f26a1b", "#16b3a9", "#e53935", "#7b3fe4"], den: 700, al: 0.92, seed: 71 },
+    splashDark: { name: "Salpicaduras en negro", bg: "#232323", ink: "#ffffff", dark: true, kind: "splash", base: "#141414", pal: ["#ffd400", "#ff6a00", "#18c4b8", "#ff2d55", "#8a5cff"], den: 650, al: 0.95, seed: 73 },
+    brush: { name: "Brochazos de colores", bg: "#f0a33a", ink: "#111318", kind: "brush", base: "#ffffff", pal: ["#ffc400", "#f26a1b", "#16b3a9"], nb: 4.2, ang: -0.14, seed: 79 },
+    watercolor: { name: "Acuarela", bg: "#f6efe8", ink: "#1f2430", kind: "watercolor", base: "#fffdf8", pal: ["255,138,101", "255,202,40", "38,198,218", "171,71,188", "102,187,106"], seed: 83 }
   };
   var TEX_ORDER = ["honey", "wood", "oak", "walnut", "marble", "marbleBlack", "linen", "kraft", "concrete", "slate",
-    "planks", "awning", "terracotta", "brick", "subway", "gingham"];
+    "planks", "awning", "terracotta", "brick", "subway", "gingham", "splash", "splashDark", "brush", "watercolor"];
   var WOOD_BG = TEX.wood.bg, WOOD_INK = TEX.wood.ink;
   function texRand(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   function texCloud(g, R, S, w, h, n, rgb, a0, a1, r0, r1) {
@@ -3083,6 +3099,53 @@
       g.fillStyle = fx; g.fill(); g.fillStyle = sh; g.fill();
       g.strokeStyle = "rgba(60,20,10,.18)"; g.lineWidth = Math.max(0.6, 0.18 * S); g.stroke();
     }
+  }
+  // Mancha de borde irregular (suavizada) centrada en cx, cy (mm); deja el camino abierto para fill o stroke
+  function texBlob(g, R, S, cx, cy, r, irr, n) {
+    n = n || 18; var pts = [];
+    for (var i = 0; i < n; i++) { var a = i / n * 6.2832, rr = r * (1 - irr / 2 + R() * irr); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+    function mid(i) { var p = pts[i % n], q = pts[(i + 1) % n]; return [(p[0] + q[0]) / 2 * S, (p[1] + q[1]) / 2 * S]; }
+    g.beginPath(); var m0 = mid(0); g.moveTo(m0[0], m0[1]);
+    for (var j = 1; j <= n; j++) { var p = pts[j % n], m = mid(j); g.quadraticCurveTo(p[0] * S, p[1] * S, m[0], m[1]); }
+    g.closePath();
+  }
+  // Salpicadura de pintura: mancha, chorros con su gota y gotitas alrededor
+  function texSplat(g, R, S, cx, cy, r, col) {
+    g.fillStyle = col;
+    texBlob(g, R, S, cx, cy, r, 0.45, 20); g.fill();
+    for (var k = 0, nk = 4 + Math.floor(R() * 6); k < nk; k++) {
+      var a = R() * 6.2832, L = r * (1.1 + R() * 1.4), wd = r * (0.08 + R() * 0.12), ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
+      var px = -Math.sin(a) * wd, py = Math.cos(a) * wd, bx = cx + Math.cos(a) * r * 0.5, by = cy + Math.sin(a) * r * 0.5;
+      g.beginPath(); g.moveTo((bx + px) * S, (by + py) * S); g.lineTo(ex * S, ey * S); g.lineTo((bx - px) * S, (by - py) * S); g.closePath(); g.fill();
+      g.beginPath(); g.arc(ex * S, ey * S, wd * (0.7 + R() * 0.6) * S, 0, 6.2832); g.fill();
+    }
+    for (var d = 0, nd = 8 + Math.floor(R() * 10); d < nd; d++) {
+      var da = R() * 6.2832, dl = r * (1.15 + R() * 1.5), dr = r * (0.025 + R() * 0.09);
+      g.beginPath(); g.arc((cx + Math.cos(da) * dl) * S, (cy + Math.sin(da) * dl) * S, Math.max(0.4, dr * S), 0, 6.2832); g.fill();
+    }
+  }
+  // Un punto al azar que evita el centro (ahí suele ir el texto y el QR)
+  // side: solo en las franjas de los costados (el texto suele ir centrado)
+  function texEdgePt(R, w, h, side) {
+    if (side || R() < 0.7) { var sx = R() * 0.24 * w; return [R() < 0.5 ? sx : w - sx, R() * h]; }
+    for (var t = 0; t < 4; t++) { var x = R() * w, y = R() * h; if (Math.abs(x - w / 2) > w * 0.3 || Math.abs(y - h / 2) > h * 0.36) return [x, y]; }
+    return [x, y];
+  }
+  // Brochazo a lo largo de x (de x0 a x1), centrado en yc, con bordes irregulares y cerdas sueltas
+  function texBrush(g, R, S, x0, x1, yc, bw, col, al) {
+    g.fillStyle = col; g.strokeStyle = col; g.globalAlpha = al || 1; g.lineCap = "round";
+    var top = [], bot = [], st = Math.max(1.5, bw / 6), x;
+    for (x = x0; x <= x1 + st; x += st) { top.push([x, yc - bw / 2 + (R() - 0.5) * bw * 0.14]); bot.push([x, yc + bw / 2 + (R() - 0.5) * bw * 0.14]); }
+    g.beginPath(); g.moveTo(top[0][0] * S, top[0][1] * S);
+    top.forEach(function (p) { g.lineTo(p[0] * S, p[1] * S); });
+    for (var i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0] * S, bot[i][1] * S);
+    g.closePath(); g.fill();
+    for (var k = 0, nk = Math.round((x1 - x0) * 1.2); k < nk; k++) {
+      var side = R() < 0.5 ? -1 : 1, yy = yc + side * bw / 2 * (0.9 + R() * 0.22), xs = x0 + R() * (x1 - x0), L = 2 + R() * Math.min(30, (x1 - x0) * 0.4);
+      g.lineWidth = (0.12 + R() * 0.55) * S; g.globalAlpha = (al || 1) * (0.5 + R() * 0.5);
+      g.beginPath(); g.moveTo(xs * S, yy * S); g.lineTo((xs + L) * S, (yy + (R() - 0.5) * 0.5) * S); g.stroke();
+    }
+    g.globalAlpha = 1;
   }
   function texPaint(g, T, w, h, S) {
     var R = texRand(T.seed);
@@ -3208,6 +3271,46 @@
       for (var ly2 = 0; ly2 < h; ly2 += 0.25) { g.fillStyle = "rgba(" + T.d + "," + (0.04 + R() * 0.07).toFixed(3) + ")"; g.fillRect(0, ly2 * S, w * S, Math.max(0.5, 0.07 * S)); }
       for (var lx2 = 0; lx2 < w; lx2 += 0.25) { g.fillStyle = "rgba(" + T.d + "," + (0.03 + R() * 0.06).toFixed(3) + ")"; g.fillRect(lx2 * S, 0, Math.max(0.5, 0.07 * S), h * S); }
       texCloud(g, R, S, w, h, Math.min(30, Math.round(w * h / 200) + 4), function () { return R() < 0.5 ? T.d : T.l; }, 0.03, 0.06, 6, 20);
+    } else if (T.kind === "splash") {
+      var sq = Math.sqrt(w * h), nsp = Math.max(5, Math.round(w * h / T.den));
+      g.globalAlpha = T.al;
+      for (var sp = 0; sp < nsp; sp++) {
+        var big = R() < 0.35, pt = texEdgePt(R, w, h, big), col0 = T.pal[sp % T.pal.length];
+        texSplat(g, R, S, pt[0], pt[1], sq * (big ? 0.055 + R() * 0.045 : 0.02 + R() * 0.03), col0);
+      }
+      g.globalAlpha = 1;
+      texDots(g, R, S, w, h, Math.round(w * h * 0.03), T.pal.slice(), 0.06, 0.3);
+    } else if (T.kind === "brush") {
+      // bandas anchas de color con cerdas, inclinadas; encima, rayones negros y gotas como en una carta de comida rápida
+      var D = Math.sqrt(w * w + h * h) / 2 + 4, bw = Math.max(w, h) / T.nb;
+      g.save(); g.translate(w / 2 * S, h / 2 * S); g.rotate(T.ang);
+      var bands = [];
+      for (var yb = -D; yb < D + bw; yb += bw * 0.86) bands.push(yb);
+      bands.forEach(function (yb2, bi) { texBrush(g, R, S, -D - 4, D + 4, yb2, bw, T.pal[bi % T.pal.length], 1); });
+      for (var sl2 = 0, nsl = Math.round(D * 2 / 0.6); sl2 < nsl; sl2++) {   // vetas de la brocha
+        g.fillStyle = R() < 0.5 ? "rgba(255,255,255," + (0.04 + R() * 0.08).toFixed(3) + ")" : "rgba(0,0,0," + (0.03 + R() * 0.05).toFixed(3) + ")";
+        var vx = -D + R() * D * 2, vy = -D + R() * D * 2; g.fillRect(vx * S, vy * S, (6 + R() * 30) * S, Math.max(0.5, (0.08 + R() * 0.2) * S));
+      }
+      g.restore();
+      for (var gk = 0; gk < 3; gk++) {   // rayones negros en los bordes
+        var gp2 = texEdgePt(R, w, h, true), ga = (R() - 0.5) * 0.5, gl2 = 12 + R() * Math.max(w, h) * 0.3;
+        g.save(); g.translate(gp2[0] * S, gp2[1] * S); g.rotate(ga);
+        texBrush(g, R, S, -gl2 / 2, gl2 / 2, 0, 1.2 + R() * 2.2, "#111318", 0.85); g.restore();
+      }
+      var sqb = Math.sqrt(w * h);
+      for (var bs = 0; bs < 3; bs++) { var bp = texEdgePt(R, w, h, true); g.globalAlpha = 0.9; texSplat(g, R, S, bp[0], bp[1], sqb * (0.015 + R() * 0.02), bs === 2 ? "#ffffff" : "#111318"); }
+      g.globalAlpha = 1;
+    } else if (T.kind === "watercolor") {
+      var sqw = Math.sqrt(w * h), nwc = Math.max(4, Math.round(w * h / 900));
+      for (var wc = 0; wc < nwc; wc++) {
+        var wp = texEdgePt(R, w, h, true), wcol = T.pal[wc % T.pal.length], wr = sqw * (0.14 + R() * 0.14);
+        for (var ly3 = 0; ly3 < 2; ly3++) {   // dos capas que se corren un poco; el borde más oscuro, como la acuarela al secar
+          texBlob(g, R, S, wp[0] + (R() - 0.5) * wr * 0.3, wp[1] + (R() - 0.5) * wr * 0.3, wr * (1 - ly3 * 0.3), 0.4, 22);
+          g.fillStyle = "rgba(" + wcol + "," + (0.12 + R() * 0.08).toFixed(3) + ")"; g.fill();
+          if (!ly3) { g.strokeStyle = "rgba(" + wcol + ",0.22)"; g.lineWidth = (0.25 + R() * 0.25) * S; g.stroke(); }
+        }
+      }
+      texDots(g, R, S, w, h, Math.round(w * h * 0.04), ["rgba(120,100,80,.08)"], 0.03, 0.1);   // grano del papel
     }
   }
   var texCache = [];
@@ -4229,6 +4332,7 @@
   //   img, src (img) · text, size (mm), font, bold, align (text) · text, qrbg (qr) · color }
   var sup = { w: 127.5, h: 76, preset: "127.5x76", bg: "#ffffff", rounded: false, els: [] };
   var supSel = -1;            // índice del elemento seleccionado
+  var supPay = null;          // QR de pago opcional (Yape, Plin…): { text, logo: { img, src } | null }
   var supSnap = { x: false, y: false };
   var SUP_EL_KEYS = ["type", "x", "y", "rot", "w", "src", "text", "size", "font", "bold", "align", "color", "qrbg",
     "thick", "colors", "palette", "slot", "count", "base", "orig", "lock"];
@@ -4277,7 +4381,10 @@
     if (e.type === "img" && e.img) {
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
       c.drawImage(e.img, -w / 2, -h / 2, w, h);
+    } else if (e.type === "qr" && e.slot === "pay" && !supPay && (!e.text || e.text === "https://")) {
+      payPlaceholder(c, w, h);
     } else if (e.type === "qr") {
+      if (e.slot === "pay" && supPay) e.text = supPay.text;
       var q = supQR(e);
       if (q) {
         var n = q.getModuleCount(), quiet = e.qrbg ? 2 : 0, cell = w / (n + 2 * quiet);
@@ -4346,6 +4453,16 @@
       }
     }
     c.restore();
+  }
+
+  // Espacio del QR de pago sin subir: recuadro punteado (se ve en los modelos y en la vista previa)
+  function payPlaceholder(c, w, h) {
+    c.fillStyle = "rgba(255,255,255,.92)"; roundRect(c, -w / 2, -h / 2, w, h, w * 0.06); c.fill();
+    c.setLineDash([w * 0.05, w * 0.035]); c.lineWidth = Math.max(1, w * 0.018); c.strokeStyle = "#8a8f9c";
+    roundRect(c, -w / 2 + w * 0.03, -h / 2 + h * 0.03, w * 0.94, h * 0.94, w * 0.05); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#5b616e"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = "700 " + (w * 0.12) + "px " + FONTS.sans; c.fillText("QR de pago", 0, -h * 0.07);
+    c.font = "400 " + (w * 0.085) + "px " + FONTS.sans; c.fillText("Yape / Plin", 0, h * 0.09);
   }
 
   // Dibuja el soporte en c a S px/mm. bleed (mm) extiende el fondo.
@@ -4596,15 +4713,16 @@
     if (!e) { $("s-eltitle").textContent = "Elemento seleccionado"; return; }
     var isT = e.type === "text", isQ = e.type === "qr", isI = e.type === "img";
     var shape = !isT && !isQ && !isI;
-    $("s-eltitle").textContent = { text: "Texto", qr: "QR", img: "Imagen", ring: "Aro de colores", bar: "Barra de colores", stars: "Estrellas", nfc: "Ícono NFC" }[e.type] + (e.slot ? " · logo" : "");
+    $("s-eltitle").textContent = { text: "Texto", qr: "QR", img: "Imagen", ring: "Aro de colores", bar: "Barra de colores", stars: "Estrellas", nfc: "Ícono NFC" }[e.type] + (e.slot === "pay" ? " de pago" : e.slot === "paylogo" ? " · logo del pago" : e.slot ? " · logo" : "");
     $("s-ftext").classList.toggle("hidden", isI || shape);
     $("s-fthick").classList.toggle("hidden", e.type !== "ring" && e.type !== "bar");
     if (e.thick) { $("s-elthick").value = e.thick; $("s-elthickval").textContent = e.thick + " mm"; }
     $("s-multi").classList.toggle("hidden", !(e.palette && !(e.colors && e.colors.length)));
-    $("s-freplace").classList.toggle("hidden", !(isI || e.slot));
+    $("s-freplace").classList.toggle("hidden", !(isI || e.slot === "logo" || e.slot === "paylogo"));
     $("s-freplace").textContent = isI ? "Reemplazar imagen" : "Reemplazar por imagen (logo)";
-    $("s-eltextlabel").textContent = isQ ? "Link o texto del QR" : "Texto (Enter para otra línea)";
+    $("s-eltextlabel").textContent = isQ ? (e.slot === "pay" ? "Contenido del QR de pago (leído de la captura; para cambiarlo, sube otro en Modelos)" : "Link o texto del QR") : "Texto (Enter para otra línea)";
     if (document.activeElement !== $("s-eltext")) $("s-eltext").value = e.text || "";
+    $("s-eltext").readOnly = e.slot === "pay";
     $("s-ffont").classList.toggle("hidden", !isT);
     $("s-falign").classList.toggle("hidden", !isT);
     $("s-fcolor").classList.toggle("hidden", isI);
@@ -4651,7 +4769,7 @@
   $("s-elthick").addEventListener("input", function (ev) { supEdit(function (e) { e.thick = parseFloat(ev.target.value) || 1; }); });
   $("s-replace").addEventListener("change", function (ev) {
     var f = ev.target.files && ev.target.files[0]; ev.target.value = "";
-    if (f && supSel >= 0) supPutImage(f, [supSel], !!sup.els[supSel].slot);
+    if (f && supSel >= 0) supPutImage(f, [supSel], sup.els[supSel].slot === "logo");
   });
   $("s-logo").addEventListener("change", function (ev) {
     var f = ev.target.files && ev.target.files[0]; ev.target.value = "";
@@ -4682,6 +4800,7 @@
     }
     idx.forEach(function (i) {
       var o = sup.els[i], b = supElBox(o);
+      if (o.slot === "paylogo" && supPay) supPay.logo = { img: img, src: src };
       // un texto-logo deja algo más de alto para logos cuadrados
       var bw = Math.max(b.w, 10), bh = Math.max(b.h, 10) * (o.type === "text" ? 1.35 : 1);
       sup.els[i] = Object.assign({ type: "img", img: img, src: src, slot: o.slot, x: o.x, y: o.y, rot: o.type === "img" ? o.rot || 0 : 0, w: Math.min(bw, bh / ar) }, extra || {});
@@ -5167,13 +5286,14 @@
   }
 
   // Pone el logo en los espacios "logo" de un diseño (textos o imágenes), encajado en su caja
-  function fillLogoSlots(d, img, src) {
+  function fillLogoSlots(d, img, src) { fillSlots(d, "logo", img, src); }
+  function fillSlots(d, slot, img, src) {
     var ar = ih(img) / iw(img);
     d.els.forEach(function (o, i) {
-      if (o.slot !== "logo") return;
+      if (o.slot !== slot) return;
       var b = supElBox(o);
       var bw = Math.max(b.w, 10), bh = Math.max(b.h, 10) * (o.type === "text" ? 1.35 : 1);
-      d.els[i] = { type: "img", img: img, src: src, slot: "logo", x: o.x, y: o.y, rot: 0, w: Math.min(bw, bh / ar) };
+      d.els[i] = { type: "img", img: img, src: src, slot: slot, x: o.x, y: o.y, rot: 0, w: Math.min(bw, bh / ar) };
     });
   }
   // Tras cambiar el fondo, el logo puede necesitar otro tono
@@ -5431,8 +5551,19 @@
       T("Yape / Plin", 0.24, 10, "#ffffff", { slot: "logo" }),
       { type: "nfc", fy: 0.4, w: 16, color: "#ffffff" },
       T("Acerca tu celular o escanea", 0.525, 3.8, "#ffffff", { bold: false }),
-      { type: "qr", fy: 0.72, w: 32, color: "#111318", qrbg: true, text: "https://" },
+      { type: "qr", fy: 0.72, w: 32, color: "#111318", qrbg: true, text: "https://", slot: "pay" },
       T("A nombre de: Tu negocio", 0.905, 3.6, "#ffffff", { bold: false })
+    ]; } },
+    // Dos funciones: el chip NFC abre el link del cliente (reseñas, carta…) y el QR es el de Yape / Plin
+    { id: "nfc-pago", name: "Doble: NFC + pago", bg: "#5c1a7a", els: function () { return [
+      T("TU LOGO", 0.075, 6.5, "#ffffff", { slot: "logo" }),
+      { type: "nfc", fy: 0.2, w: 12.5, color: "#ffffff" },
+      T("Acerca tu celular", 0.3, 4.4, "#ffffff", { bold: false }),
+      { type: "bar", fy: 0.37, w: 46, thick: 0.6, color: "#ffffff" },
+      T("Paga con", 0.425, 4.6, "#ffffff", { bold: false }),
+      T("Yape", 0.5, 9, "#ffffff", { slot: "paylogo" }),
+      { type: "qr", fy: 0.72, w: 38, color: "#111318", qrbg: true, text: "https://", slot: "pay" },
+      T("A nombre de: Tu negocio", 0.925, 3.4, "#ffffff", { bold: false })
     ]; } },
     // Chips NFC pequeños (fit: medida y forma que toma el soporte al elegirlos)
     { id: "chip-toca", name: "Chip Ø 2.5 · Toca aquí", bg: "#ffffff", ref: [25, 25], fit: { w: 25, h: 25, shape: "circle", preset: "25x25c" }, els: function () { return [
@@ -5528,6 +5659,12 @@
       if (e.w) o.w = +(e.w / u).toFixed(2);
       if (e.thick) o.thick = +(e.thick / u).toFixed(2);
       // el logo queda como espacio "TU LOGO" del mismo ancho, para poner el logo de cada cliente
+      if (e.slot === "pay") o.text = "";
+      if (e.slot === "paylogo" && e.type === "img") {
+        var pl = { type: "text", text: "Yape", size: 10, font: "sans", bold: true, align: "center", color: inkFor(sup), slot: "paylogo", rot: 0, fx: o.fx, fy: o.fy };
+        pl.size = +(10 * (e.w / u) / supElSize(Object.assign({}, pl, { size: 10 })).w).toFixed(2);
+        return pl;
+      }
       if (e.slot === "logo" && e.type === "img") {
         var t = { type: "text", text: "TU LOGO", size: 10, font: "sans", bold: true, align: "center", color: inkFor(sup), slot: "logo", rot: 0, fx: o.fx, fy: o.fy };
         t.size = +(10 * (e.w / u) / supElSize(Object.assign({}, t, { size: 10 })).w).toFixed(2);
@@ -5559,6 +5696,7 @@
   function supTemplateDesign(t, W, H, needSrc) {
     var d = { w: W, h: H, bg: t.bg, baseBg: t.bg, rounded: false, shape: t.fit && t.fit.shape || null, els: supTemplateEls(t, W, H) };
     applyMaterial(d, sup.material);
+    if (supPay && supPay.logo) fillSlots(d, "paylogo", supPay.logo.img, supPay.logo.src);
     if (!supLogo) return d;
     var keep = sup; sup = d;
     try { if ($("s-logotheme").checked) supApplyTheme(supLogo.pal); } finally { sup = keep; }
@@ -5638,6 +5776,7 @@
   }
   // Botones para editar los modelos
   function syncModelBar() {
+    syncPayUI();
     var t = supModel(sup.tplId);
     $("s-msave").classList.toggle("hidden", !t);
     if (t) $("s-msave").textContent = "Guardar cambios en «" + t.name + "»";
@@ -5684,17 +5823,127 @@
     var d = supTemplateDesign(t, sup.w, sup.h, true);
     sup.bg = d.bg; sup.baseBg = d.baseBg; sup.texture = d.texture || null; sup.logoPal = d.logoPal || null; sup.tplId = t.id;
     sup.els = d.els;
-    if (sup.link) sup.els.forEach(function (e) { if (e.type === "qr") { e.text = sup.link; e._qr = null; } });
+    if (sup.link) sup.els.forEach(function (e) { if (e.type === "qr" && e.slot !== "pay") { e.text = sup.link; e._qr = null; } });
     supSel = -1;
     syncSupPal();
     Array.prototype.forEach.call($("s-tplgrid").children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     syncModelBar(); syncSupSize(); syncSupEl(); renderSup(); saveSup();
   });
 
+  // ---- QR de pago (Yape, Plin…): se lee de una captura y se dibuja nítido; es opcional ----
+  // Lector: el del navegador (BarcodeDetector, en Android) o jsQR (jsdelivr, se carga solo al usarlo)
+  function loadJsQR(cb) {
+    if (window.jsQR) { cb(window.jsQR); return; }
+    var sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+    sc.onload = function () { cb(window.jsQR || null); }; sc.onerror = function () { cb(null); };
+    document.head.appendChild(sc);
+  }
+  function readQR(img, cb) {
+    function viaJs() {
+      loadJsQR(function (J) {
+        if (!J) { cb(null, "net"); return; }
+        var found = null, M = Math.max(iw(img), ih(img));
+        [1000, 1600, 700, 2200].forEach(function (sz) {
+          if (found) return;
+          var k = Math.min(1, sz / M), cv = document.createElement("canvas"), g = cv.getContext("2d");
+          cv.width = Math.max(1, Math.round(iw(img) * k)); cv.height = Math.max(1, Math.round(ih(img) * k));
+          g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+          var px = g.getImageData(0, 0, cv.width, cv.height), r = null;
+          try { r = J(px.data, cv.width, cv.height, { inversionAttempts: "attemptBoth" }); } catch (err) {}
+          if (r && r.data) found = r.data;
+        });
+        cb(found);
+      });
+    }
+    if (window.BarcodeDetector) {
+      try {
+        new window.BarcodeDetector({ formats: ["qr_code"] }).detect(img).then(function (a) {
+          if (a && a.length && a[0].rawValue) cb(a[0].rawValue); else viaJs();
+        }, viaJs);
+        return;
+      } catch (err) {}
+    }
+    viaJs();
+  }
+  function payEls() { return sup.els.filter(function (e) { return e.slot === "pay" || (e.slot === "paylogo" && e.type === "img"); }); }
+  function payQRIndex() { for (var i = 0; i < sup.els.length; i++) if (sup.els[i].slot === "pay") return i; return -1; }
+  function syncPayUI() {
+    var has = !!supPay, inD = payQRIndex() >= 0;
+    $("s-payadd").classList.toggle("hidden", !has || inD);
+    $("s-paylogolbl").classList.toggle("hidden", !has);
+    $("s-paydel").classList.toggle("hidden", !has);
+    $("s-paylbl").textContent = has ? "Cambiar QR de pago" : "Subir QR de pago";
+    $("s-paynote").textContent = has
+      ? "QR de pago leído ✓" + (supPay.logo ? " · con logo" : "") + ". Antes de imprimir, escanéalo desde la pantalla con la app de Yape o Plin y revisa que salga el nombre correcto."
+      : "";
+  }
+  // Agrega el QR de pago (y su logo, si hay) al diseño actual
+  function payAdd() {
+    if (!supPay) return;
+    var qw = Math.round(Math.min(sup.w, sup.h) * 0.42);
+    supAdd({ type: "qr", slot: "pay", text: supPay.text, w: qw, color: "#111318", qrbg: true });
+    if (supPay.logo) payLogoPlace(supPay.logo.img, supPay.logo.src);
+  }
+  // Pone el logo del pago en su espacio o, si no hay, encima del QR de pago
+  function payLogoPlace(img, src) {
+    supPay.logo = { img: img, src: src };
+    var idx = []; sup.els.forEach(function (e, i) { if (e.slot === "paylogo") idx.push(i); });
+    if (idx.length) { supPlace(img, src, idx); return; }
+    var qi = payQRIndex(), ar = ih(img) / iw(img);
+    if (qi < 0) { syncPayUI(); buildSupTplGrid(); saveSup(); return; }
+    var q = sup.els[qi], lw = Math.min(q.w * 0.6, q.w * 0.3 / ar), lh = lw * ar;
+    supAdd({ type: "img", slot: "paylogo", img: img, src: src, w: lw, x: q.x, y: Math.max(lh / 2 + 2, q.y - q.w / 2 - 2.5 - lh / 2) });
+  }
+  function payLogoFrom(img) {
+    openImgEditor(img, null, function (cv) {
+      payLogoPlace(cv, storeURL(cv));
+      syncPayUI(); buildSupTplGrid(); renderSup(); saveSup();
+    }, "Logo del pago (recórtalo)");
+  }
+  $("s-payfile").addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      supLoadImg(rd.result, function (img) {
+        if (!img) { alert("No se pudo abrir esa imagen."); return; }
+        $("s-paynote").textContent = "Leyendo el QR…";
+        readQR(img, function (txt, err) {
+          if (!txt) {
+            syncPayUI();
+            alert(err === "net" ? "No se pudo cargar el lector de QR. Revisa tu conexión a internet e intenta de nuevo."
+              : "No se encontró un QR en esa imagen. Usa la captura original del QR de Yape o Plin (completa, sin recortar los bordes del QR).");
+            return;
+          }
+          supPay = { text: txt, logo: supPay && supPay.logo || null };
+          sup.els.forEach(function (e) { if (e.slot === "pay") { e.text = txt; e._qr = null; } });
+          if (payQRIndex() < 0) payAdd();
+          syncPayUI(); syncSupEl(); renderSup(); buildSupTplGrid(); saveSup();
+          if (confirm("QR leído ✓\n\n¿Quieres recortar el logo (por ejemplo, el de Yape) de esta misma imagen para ponerlo junto al QR?\nPuedes hacerlo después con «Logo del pago».")) payLogoFrom(img);
+        });
+      });
+    };
+    rd.readAsDataURL(f);
+  });
+  $("s-paylogo").addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f || !supPay) return;
+    var rd = new FileReader();
+    rd.onload = function () { supLoadImg(rd.result, function (img) { if (img) payLogoFrom(img); else alert("No se pudo abrir esa imagen."); }); };
+    rd.readAsDataURL(f);
+  });
+  $("s-payadd").addEventListener("click", function () { payAdd(); syncPayUI(); });
+  $("s-paydel").addEventListener("click", function () {
+    if (!confirm("¿Quitar el QR de pago y su logo del diseño?")) return;
+    supPay = null;
+    sup.els = sup.els.filter(function (e) { return e.slot !== "pay" && !(e.slot === "paylogo" && e.type === "img"); });
+    supSel = -1; syncPayUI(); syncSupEl(); renderSup(); buildSupTplGrid(); saveSup();
+  });
+
   // ---- Link del cliente: va a todos los QR del diseño ----
   $("s-link").addEventListener("input", function (ev) {
     sup.link = ev.target.value.trim();
-    if (sup.link) sup.els.forEach(function (e) { if (e.type === "qr") { e.text = sup.link; e._qr = null; } });
+    if (sup.link) sup.els.forEach(function (e) { if (e.type === "qr" && e.slot !== "pay") { e.text = sup.link; e._qr = null; } });
     syncSupEl(); renderSup(); saveSup();
   });
 
@@ -5738,7 +5987,7 @@
     function model(id) {
       var t = SUP_TEMPLATES.filter(function (x) { return x.id === id; })[0];
       var d = { w: 76, h: 127.5, bg: t.bg, baseBg: t.bg, rounded: false, shape: null, material: "free", els: supTemplateEls(t, 76, 127.5) };
-      d.els.forEach(function (e) { if (e.type === "qr") e.text = link; });
+      d.els.forEach(function (e) { if (e.type === "qr") { e.text = link; if (e.slot === "pay") e.slot = null; } });
       return d;
     }
     function flat(id, S) {
@@ -6465,6 +6714,7 @@
   function supPack(withImg) {
       return JSON.stringify({ link: sup.link || "", w: sup.w, h: sup.h, preset: sup.preset, bg: sup.bg, rounded: sup.rounded, baseBg: sup.baseBg, logoPal: sup.logoPal, tplId: sup.tplId, material: sup.material, texture: sup.texture, shape: sup.shape || null,
         logo: withImg && supLogo ? { src0: supLogo.src0, pal: supLogo.pal, ink: supLogo.ink, tintable: supLogo.tintable } : null,
+        pay: supPay ? { text: supPay.text, logo: withImg && supPay.logo ? supPay.logo.src : null } : null,
         els: sup.els.filter(function (e) { return withImg || e.type !== "img"; }).map(function (e) {
           var o = {}; SUP_EL_KEYS.forEach(function (k) { if (e[k] !== undefined) o[k] = e[k]; }); return o;
         }) });
@@ -6485,6 +6735,10 @@
       supLogo = { img: img, src0: o.logo.src0, pal: o.logo.pal || [], ink: o.logo.ink, tintable: o.logo.tintable };
       buildSupTplGrid(); syncLogoEdit();
     });
+    if (o.pay && o.pay.text) {
+      supPay = { text: o.pay.text, logo: null };
+      if (o.pay.logo) supLoadImg(o.pay.logo, function (img) { if (img && supPay) { supPay.logo = { img: img, src: o.pay.logo }; buildSupTplGrid(); } });
+    }
     sup.els = (o.els || []).map(function (e) { return Object.assign({}, e); });
     sup.els.forEach(function (e) {
       if (e.type === "img" && e.src) supLoadImg(e.src, function (img) { e.img = img; renderSup(); });
@@ -6497,6 +6751,8 @@
   function supBleed() { return $("s-bleed").checked ? 2 : 0; }
   function supReady() {
     if (sup.els.some(function (e) { return e.type === "img" && !e.img; })) { alert("Las imágenes aún se están cargando, intenta de nuevo."); return false; }
+    if (!supPay && sup.els.some(function (e) { return e.slot === "pay" && (!e.text || e.text === "https://"); }) &&
+      !confirm("El diseño tiene el espacio del QR de pago vacío (sube el QR de Yape o Plin en Modelos → QR de pago). ¿Continuar igual?")) return false;
     return true;
   }
 
