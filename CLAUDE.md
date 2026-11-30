@@ -12,7 +12,9 @@ App web de un solo archivo (`index.html`) para crear:
 
 **El producto NO es impresión directa en PVC:** es un sticker de vinil de buena calidad con laminado ("cubridor") que se pega encima de la tarjeta, el chip o el acrílico. Las maquetas y vistas previas lo muestran así (ver "Acabado del sticker").
 
-Planes de la propuesta comercial (soles): 1 stand 49 · 2 stands 88 · 3 stands 120 · 4 stands 148 + 2 tarjetas con soporte pequeño de regalo · combo stand + 2 tarjetas 78 · tarjeta adicional 18.
+Planes de la propuesta comercial (soles): 1 stand 49 · 2 stands 88 · 3 stands 120 · 4 stands 148 + 2 tarjetas con soporte pequeño de regalo · combo stand + 2 tarjetas 78 · tarjeta adicional 18. Cartas virtuales: estándar 150 · personalizada 250.
+
+**Página web del servicio:** `servicio-nfc-pagina-web.md` tiene los textos para ofrecer el servicio en la web del usuario (parte A, para el cliente final: qué es, usos, productos, diseños, precios, pedido, guía del link de Google, preguntas frecuentes) y las indicaciones para armarla (parte B: estructura, botón de WhatsApp con mensaje, imágenes desde la app, SEO y JSON-LD, lista de control). Lo no decidido va como **[POR DEFINIR]**: marca, envío y plazos, formas de pago, garantía, horario y precio de la tarjeta digital. Si cambian precios, productos o funciones de la app, actualizar también ese archivo. No lleva costos, márgenes ni proveedores (el repo es público).
 
 Enlaces:
 - En línea: https://leonardow33.github.io/TARJETAS-NFC/ (tras cada push: Ctrl+F5)
@@ -39,7 +41,7 @@ Enlaces:
 - No subir `guia-costos-nfc.md` (costos y márgenes del negocio): el repo es público. El usuario la guarda aparte (privado) y la copia a la carpeta del proyecto en cada equipo.
 - **Equipo nuevo:** clonar el repo y abrir la carpeta con Claude Code. Los datos del negocio (ventas, compras, clientes, adjuntos, links) y los diseños guardados viven en el navegador, no en el repo: se recuperan con Negocio → Restaurar del respaldo JSON (nunca subir ese respaldo al repo). Tras restaurar, las compras y links precargados no se duplican (`biz.seeds`).
 
-## Código (`index.html`, ~7900 líneas)
+## Código (`index.html`, ~8650 líneas)
 - JS ES5 dentro de una IIFE (`var`, `function`, sin flechas). CSS con tokens y modo oscuro.
 - Librerías por cdnjs: jsPDF 2.5.1 (`window.jspdf.jsPDF`) y qrcode-generator 1.4.4. jsQR 1.4.0 (no está en cdnjs) se carga de jsdelivr solo al subir un QR de pago (`loadJsQR`).
 - Pestañas: `#view-design` (Foto), `#view-tpl` (Plantillas), `#view-sup` (Soportes), `#view-print` (Hoja A4), `#view-biz` (Negocio) y `#view-links` (Links). `showView(v)` las cambia.
@@ -341,7 +343,12 @@ El usuario prefiere no instalar nada: antes de recomendar un repo o herramienta,
   - "Reducir sticker" (0.5–1 mm por lado) en Soportes, como en tarjetas, para cuando el fondo coincide con el plástico;
   - estrellas doradas brillantes con borde oscuro sobre madera (hoy salen en dorado oscuro);
   - un botón "Ver cartas de muestra" en su tarjeta personal (`perfil/`);
-  - más íconos en el editor libre de Plantillas (Telegram, Yape, Google Maps…).
+  - más íconos en el editor libre de Plantillas (Telegram, Yape, Google Maps…);
+  - enderezar un poco los "Brochazos de colores" en stickers horizontales (la primera franja queda angosta en la esquina);
+  - que las texturas de locales y multicolor tomen los colores del logo del cliente;
+  - llevar los ajustes de textura (brillo, tono, colores) también a Plantillas;
+  - en la tarjeta de Camel Logística: agregar cargo o cambiar la línea "Escríbeme o llámame para coordinar tu servicio".
+- **Página web:** el usuario completa los **[POR DEFINIR]** de `servicio-nfc-pagina-web.md` y la publica en su web (aún no dijo cuál es ni con qué está hecha).
 - **Por probar con el usuario:**
   - pagar de verdad (monto mínimo) escaneando un soporte impreso con el QR de pago redibujado, y el recorte del logo de Yape en el editor;
   - escanear con el celular el QR impreso de los chips NFC (no se pudo verificar sin OpenCV);
