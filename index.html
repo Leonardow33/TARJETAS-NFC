@@ -2993,7 +2993,7 @@
     return (logo.cache[key] = cv);
   }
 
-  // ---- Texturas de fondo (madera, mármol, kraft, lino, cemento, pizarra) ----
+  // ---- Texturas de fondo (madera, mármol, kraft, lino, cemento, pizarra y las de locales) ----
   // Todo se dibuja en mm con semilla fija: sale igual en pantalla, A4, PDF y PNG a cualquier resolución.
   // bg = color promedio (para contrastes y temas), ink = tinta que resalta encima, dark = textura oscura.
   var TEX = {
@@ -3010,9 +3010,21 @@
     linen: { name: "Lino", bg: "#e7dfcd", ink: "#3a3226", kind: "linen", base: "#e9e1cf", d: "125,108,80", seed: 31 },
     kraft: { name: "Kraft", bg: "#c6a378", ink: "#2b1d10", kind: "paper", base: "#c8a57a", d: "92,64,34", l: "238,218,188", seed: 29 },
     concrete: { name: "Cemento", bg: "#a8a7a3", ink: "#1c1c1c", kind: "concrete", base: "#a9a8a4", seed: 37 },
-    slate: { name: "Pizarra", bg: "#2b2f2e", ink: "#f3f0e6", dark: true, kind: "slate", base: "#2a2e2d", seed: 41 }
+    slate: { name: "Pizarra", bg: "#2b2f2e", ink: "#f3f0e6", dark: true, kind: "slate", base: "#2a2e2d", seed: 41 },
+    // Locales (restaurantes, bodegas, tiendas): tablas pintadas de blanco, toldo a rayas, cerámica, ladrillo, azulejo y mantel
+    planks: { name: "Madera blanca", bg: "#ebe6de", ink: "#2b211b", kind: "planks", cols: ["#efebe5", "#e9e4dc", "#f3f0ea", "#e4ded5"], v: "112,100,88", chip: "160,124,88", pw: 14, seed: 43 },
+    awning: { name: "Toldo de tienda", bg: "#ebe6de", ink: "#2b211b", kind: "planks", cols: ["#efebe5", "#e9e4dc", "#f3f0ea", "#e4ded5"], v: "112,100,88", chip: "160,124,88", pw: 14,
+      awn: "#cf2a2f", awn2: "#f8f4ef", seed: 47 },
+    terracotta: { name: "Cerámica rojiza", bg: "#ad5130", ink: "#fff4e8", dark: true, kind: "tiles", grout: "#d8c5ad", gd: "120,95,70",
+      cols: ["#b5532f", "#a84a29", "#bd5d36", "#9f4426", "#b0502d", "#c26540"], d: "90,30,12", l: "240,170,125", gl: 0.13, ts: 19, gap: 0.9, rr: 0.6, seed: 53 },
+    brick: { name: "Ladrillo", bg: "#8f3d2b", ink: "#fff3e6", dark: true, kind: "brick", grout: "#7a6658", gd: "45,36,30",
+      cols: ["#9c3f2b", "#963a27", "#a4452f", "#8f3726", "#a0432f"], d: "60,18,10", l: "210,130,100", gl: 0.04, bh: 6.6, bl: 20, gap: 0.9, rr: 0.3, seed: 59 },
+    subway: { name: "Azulejo blanco", bg: "#eceae6", ink: "#1e1e1e", kind: "brick", grout: "#bcb8b1", gd: "90,88,84",
+      cols: ["#f4f3f0", "#efeeea", "#f7f6f3", "#ebe9e4"], d: "150,148,140", l: "255,255,255", gl: 0.2, bh: 7.5, bl: 15, gap: 0.8, rr: 0.9, seed: 67 },
+    gingham: { name: "Mantel a cuadros", bg: "#bb3d43", ink: "#ffffff", dark: true, kind: "gingham", base: "#b3222b", l: "255,245,236", a: 0.2, d: "70,0,6", cw: 4.2, seed: 61 }
   };
-  var TEX_ORDER = ["honey", "wood", "oak", "walnut", "marble", "marbleBlack", "linen", "kraft", "concrete", "slate"];
+  var TEX_ORDER = ["honey", "wood", "oak", "walnut", "marble", "marbleBlack", "linen", "kraft", "concrete", "slate",
+    "planks", "awning", "terracotta", "brick", "subway", "gingham"];
   var WOOD_BG = TEX.wood.bg, WOOD_INK = TEX.wood.ink;
   function texRand(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   function texCloud(g, R, S, w, h, n, rgb, a0, a1, r0, r1) {
@@ -3032,6 +3044,45 @@
       for (var j = 0; j < P.length; j += 3) { var rr = Math.max(0.35, P[j + 2] * S); g.rect(P[j] * S - rr, P[j + 1] * S - rr, 2 * rr, 2 * rr); }
       g.fill();
     });
+  }
+  function texRR(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  // Una pieza (baldosa, ladrillo o azulejo) en mm: color al azar de T.cols, manchas, brillo y filo
+  function texCell(g, R, S, x, y, cw, ch, T) {
+    var X = x * S, Y = y * S, W = cw * S, H = ch * S, rr = (T.rr || 0.4) * S;
+    g.save(); texRR(g, X, Y, W, H, rr); g.fillStyle = T.cols[Math.floor(R() * T.cols.length)]; g.fill(); g.clip();
+    for (var k = 0, nk = 3 + Math.floor(R() * 3); k < nk; k++) {
+      var cx = X + R() * W, cy = Y + R() * H, r = (0.25 + R() * 0.55) * Math.max(W, H), col = R() < 0.55 ? T.d : T.l;
+      var gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      gr.addColorStop(0, "rgba(" + col + "," + (0.06 + R() * 0.12).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + col + ",0)");
+      g.fillStyle = gr; g.fillRect(X, Y, W, H);
+    }
+    var lg = g.createLinearGradient(X, Y, X + W * 0.35, Y + H);
+    lg.addColorStop(0, "rgba(255,255,255," + (T.gl || 0.1) + ")"); lg.addColorStop(0.5, "rgba(255,255,255,0)"); lg.addColorStop(1, "rgba(0,0,0,0.1)");
+    g.fillStyle = lg; g.fillRect(X, Y, W, H);
+    g.lineWidth = 0.5 * S; g.strokeStyle = "rgba(0,0,0,.13)"; texRR(g, X, Y, W, H, rr); g.stroke();
+    g.restore();
+  }
+  // Toldo a rayas con ondas abajo (arriba del diseño)
+  function texAwning(g, T, w, h, S) {
+    var nS = Math.max(5, Math.round(w / 5.5)), sw = w / nS, ah = Math.min(h * 0.04, w * 0.065), rr = sw / 2;
+    function path(i, dy) {
+      var x0 = i * sw; g.beginPath(); g.moveTo(x0 * S, -1 * S); g.lineTo((x0 + sw) * S, -1 * S);
+      g.lineTo((x0 + sw) * S, (ah + dy) * S); g.arc((x0 + rr) * S, (ah + dy) * S, rr * S, 0, Math.PI, false); g.closePath();
+    }
+    var i;
+    [[1.3, 0.08], [0.7, 0.1]].forEach(function (p) { g.fillStyle = "rgba(40,20,10," + p[1] + ")"; for (i = 0; i < nS; i++) { path(i, p[0]); g.fill(); } });
+    var sh = g.createLinearGradient(0, 0, 0, (ah + rr) * S);
+    sh.addColorStop(0, "rgba(0,0,0,.16)"); sh.addColorStop(0.35, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.07)");
+    for (i = 0; i < nS; i++) {
+      path(i, 0); g.fillStyle = i % 2 ? T.awn2 : T.awn; g.fill();
+      var fx = g.createLinearGradient(i * sw * S, 0, (i + 1) * sw * S, 0);   // pliegue de la tela
+      fx.addColorStop(0, "rgba(0,0,0,.06)"); fx.addColorStop(0.5, "rgba(255,255,255,.07)"); fx.addColorStop(1, "rgba(0,0,0,.08)");
+      g.fillStyle = fx; g.fill(); g.fillStyle = sh; g.fill();
+      g.strokeStyle = "rgba(60,20,10,.18)"; g.lineWidth = Math.max(0.6, 0.18 * S); g.stroke();
+    }
   }
   function texPaint(g, T, w, h, S) {
     var R = texRand(T.seed);
@@ -3108,6 +3159,55 @@
         g.beginPath(); g.moveTo(ax * S, ay * S); g.lineTo((ax + Math.cos(aa) * aL) * S, (ay + Math.sin(aa) * aL) * S); g.stroke();
       }
       texDots(g, R, S, w, h, Math.round(w * h * 0.25), ["rgba(255,255,250,.07)"], 0.02, 0.06);
+    } else if (T.kind === "planks") {
+      // tablas horizontales pintadas de blanco, con veta, desgaste y la junta entre tablas
+      var np = Math.ceil(h / T.pw) + 1, py0 = (h - np * T.pw) / 2;
+      for (var p = 0; p < np; p++) {
+        var y1 = py0 + p * T.pw;
+        g.save(); g.beginPath(); g.rect(0, y1 * S, w * S, T.pw * S); g.clip();
+        g.fillStyle = T.cols[Math.floor(R() * T.cols.length)]; g.fillRect(0, y1 * S, w * S, T.pw * S);
+        for (var gl = 0, ngl = Math.round(T.pw / 0.7); gl < ngl; gl++) {
+          var gy = y1 + R() * T.pw, gA = 0.1 + R() * 0.6, gF = 0.015 + R() * 0.05, gP = R() * 6.28;
+          g.strokeStyle = "rgba(" + T.v + "," + (0.03 + R() * 0.09).toFixed(3) + ")"; g.lineWidth = (0.05 + R() * 0.18) * S; g.beginPath();
+          for (var gx = -2; gx <= w + 2; gx += 2) g[gx === -2 ? "moveTo" : "lineTo"](gx * S, (gy + gA * Math.sin(gx * gF + gP) + 0.08 * Math.sin(gx * gF * 4 + gP)) * S);
+          g.stroke();
+        }
+        for (var ch = 0, nch = Math.round(w * T.pw / 220); ch < nch; ch++) {   // pintura gastada: se asoma la madera
+          var chx = R() * w, chy = y1 + R() * T.pw, chw = 1.5 + R() * 9, chh = 0.15 + R() * 0.5;
+          g.fillStyle = "rgba(" + T.chip + "," + (0.08 + R() * 0.16).toFixed(3) + ")";
+          texRR(g, chx * S, chy * S, chw * S, chh * S, chh * S / 2); g.fill();
+        }
+        g.restore();
+        g.fillStyle = "rgba(" + T.v + ",.5)"; g.fillRect(0, (y1 - 0.2) * S, w * S, Math.max(0.8, 0.4 * S));
+        g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(0, (y1 + 0.2) * S, w * S, Math.max(0.6, 0.22 * S));
+      }
+      texDots(g, R, S, w, h, Math.round(w * h * 0.05), ["rgba(" + T.v + ",.12)"], 0.03, 0.08);
+      if (T.awn) texAwning(g, T, w, h, S);
+    } else if (T.kind === "tiles" || T.kind === "brick") {
+      g.fillStyle = T.grout; g.fillRect(0, 0, w * S, h * S);
+      texDots(g, R, S, w, h, Math.round(w * h * 0.3), ["rgba(" + T.gd + ",.22)", "rgba(255,255,255,.25)"], 0.03, 0.09);
+      var gp = T.gap;
+      if (T.kind === "tiles") {
+        var nt = Math.max(2, Math.round(Math.min(w, h) / T.ts)), ts = Math.min(w, h) / nt;
+        var nx = Math.ceil(w / ts), ny = Math.ceil(h / ts), ox = (w - nx * ts) / 2, oy = (h - ny * ts) / 2;
+        for (var tj = 0; tj < ny; tj++) for (var ti = 0; ti < nx; ti++) texCell(g, R, S, ox + ti * ts + gp / 2, oy + tj * ts + gp / 2, ts - gp, ts - gp, T);
+      } else {
+        var nr = Math.ceil(h / T.bh) + 1, by0 = (h - nr * T.bh) / 2;
+        for (var br = 0; br < nr; br++) {
+          for (var bx = -T.bl + (br % 2 ? T.bl / 2 : 0); bx < w; bx += T.bl)
+            texCell(g, R, S, bx + gp / 2, by0 + br * T.bh + gp / 2, T.bl - gp, T.bh - gp, T);
+        }
+      }
+      texDots(g, R, S, w, h, Math.round(w * h * 0.12), ["rgba(" + T.d + ",.16)", "rgba(" + T.l + ",.14)"], 0.03, 0.1);
+    } else if (T.kind === "gingham") {
+      // mantel a cuadros: bandas claras en los dos sentidos (más claras donde se cruzan) y trama de tela
+      var c2 = 2 * T.cw, gx0 = w / 2 - Math.ceil(w / 2 / c2) * c2, gy0 = h / 2 - Math.ceil(h / 2 / c2) * c2;
+      g.fillStyle = "rgba(" + T.l + "," + T.a + ")";
+      for (var bxg = gx0; bxg < w; bxg += c2) g.fillRect(bxg * S, 0, T.cw * S, h * S);
+      for (var byg = gy0; byg < h; byg += c2) g.fillRect(0, byg * S, w * S, T.cw * S);
+      for (var ly2 = 0; ly2 < h; ly2 += 0.25) { g.fillStyle = "rgba(" + T.d + "," + (0.04 + R() * 0.07).toFixed(3) + ")"; g.fillRect(0, ly2 * S, w * S, Math.max(0.5, 0.07 * S)); }
+      for (var lx2 = 0; lx2 < w; lx2 += 0.25) { g.fillStyle = "rgba(" + T.d + "," + (0.03 + R() * 0.06).toFixed(3) + ")"; g.fillRect(lx2 * S, 0, Math.max(0.5, 0.07 * S), h * S); }
+      texCloud(g, R, S, w, h, Math.min(30, Math.round(w * h / 200) + 4), function () { return R() < 0.5 ? T.d : T.l; }, 0.03, 0.06, 6, 20);
     }
   }
   var texCache = [];
