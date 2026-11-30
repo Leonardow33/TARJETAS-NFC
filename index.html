@@ -1058,7 +1058,7 @@
             <div class="row"><input type="range" id="s-texhue" min="-180" max="180" step="5" value="0"><span class="valtag" id="s-texhueval">0°</span></div>
           </div>
           <div class="field" id="s-texcolsf">
-            <label>Colores de la textura (toca uno para cambiarlo)</label>
+            <label id="s-texcolslbl">Colores de la textura (toca uno para cambiarlo)</label>
             <div class="swatches" id="s-texcols"></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
@@ -3060,7 +3060,7 @@
     // Multicolor: salpicaduras, brochazos (colores de una carta de comida rápida) y acuarela. El centro queda más limpio para el texto.
     splash: { name: "Salpicaduras de color", bg: "#f3efe6", ink: "#111318", kind: "splash", base: "#fbfaf6", pal: ["#ffc400", "#f26a1b", "#16b3a9", "#e53935", "#7b3fe4"], den: 700, al: 0.92, seed: 71 },
     splashDark: { name: "Salpicaduras en negro", bg: "#232323", ink: "#ffffff", dark: true, kind: "splash", base: "#141414", pal: ["#ffd400", "#ff6a00", "#18c4b8", "#ff2d55", "#8a5cff"], den: 650, al: 0.95, seed: 73 },
-    brush: { name: "Brochazos de colores", bg: "#f0a33a", ink: "#111318", kind: "brush", base: "#ffffff", pal: ["#ffc400", "#f26a1b", "#16b3a9"], nb: 4.2, ang: -0.14, seed: 79 },
+    brush: { name: "Brochazos de colores", bg: "#f0a33a", ink: "#111318", kind: "brush", base: "#ffffff", pal: ["#ffc400", "#f26a1b", "#16b3a9", "#ffc400", "#f26a1b", "#16b3a9"], ang: -0.14, seed: 79 },
     watercolor: { name: "Acuarela", bg: "#f6efe8", ink: "#1f2430", kind: "watercolor", base: "#fffdf8", pal: ["255,138,101", "255,202,40", "38,198,218", "171,71,188", "102,187,106"], seed: 83 }
   };
   var TEX_ORDER = ["honey", "wood", "oak", "walnut", "marble", "marbleBlack", "linen", "kraft", "concrete", "slate",
@@ -3306,11 +3306,11 @@
       texDots(g, R, S, w, h, Math.round(w * h * 0.03), T.pal.slice(), 0.06, 0.3);
     } else if (T.kind === "brush") {
       // bandas anchas de color con cerdas, inclinadas; encima, rayones negros y gotas como en una carta de comida rápida
-      var D = Math.sqrt(w * w + h * h) / 2 + 4, bw = Math.max(w, h) / T.nb;
+      // una franja por color (de arriba hacia abajo), repartidas para cubrir todo el sticker girado
+      var D = Math.sqrt(w * w + h * h) / 2 + 4, E = (w / 2 * Math.abs(Math.sin(T.ang)) + h / 2 * Math.abs(Math.cos(T.ang))) * 1.06;
+      var nB = T.pal.length, bw = 2 * E / (0.86 * nB + 0.14);
       g.save(); g.translate(w / 2 * S, h / 2 * S); g.rotate(T.ang);
-      var bands = [];
-      for (var yb = -D; yb < D + bw; yb += bw * 0.86) bands.push(yb);
-      bands.forEach(function (yb2, bi) { texBrush(g, R, S, -D - 4, D + 4, yb2, bw, T.pal[bi % T.pal.length], 1); });
+      for (var bi = 0; bi < nB; bi++) texBrush(g, R, S, -D - 4, D + 4, -E + bw / 2 + bi * 0.86 * bw, bw, T.pal[bi], 1);
       for (var sl2 = 0, nsl = Math.round(D * 2 / 0.6); sl2 < nsl; sl2++) {   // vetas de la brocha
         g.fillStyle = R() < 0.5 ? "rgba(255,255,255," + (0.04 + R() * 0.08).toFixed(3) + ")" : "rgba(0,0,0," + (0.03 + R() * 0.05).toFixed(3) + ")";
         var vx = -D + R() * D * 2, vy = -D + R() * D * 2; g.fillRect(vx * S, vy * S, (6 + R() * 30) * S, Math.max(0.5, (0.08 + R() * 0.2) * S));
@@ -3349,7 +3349,7 @@
     var o = Object.assign({}, T), k = texColorKey(T);
     if (A.seed) o.seed = A.seed;
     if (A.pal && k) {
-      if (k === "pal") o.pal = T.pal.map(function (v, i) { var c = A.pal[i] || rgbStr2hex(v); return /^#/.test(v) ? c : hex2rgb(c).join(","); });
+      if (k === "pal") o.pal = T.pal.map(function (v, i) { var c = A.pal[i % A.pal.length] || rgbStr2hex(v); return /^#/.test(v) ? c : hex2rgb(c).join(","); });
       else o[k] = A.pal[0] || T[k];
     }
     return o;
@@ -5841,6 +5841,7 @@
     });
     var cols = texColors(texEff(sup.texture, sup.texAdj)), wrap = $("s-texcols"), key = sup.texture + "|" + cols.length;
     $("s-texcolsf").classList.toggle("hidden", !cols.length);
+    $("s-texcolslbl").textContent = T.kind === "brush" ? "Color de cada brochazo, de arriba hacia abajo" : "Colores de la textura (toca uno para cambiarlo)";
     if (wrap.dataset.key !== key) {
       wrap.innerHTML = cols.map(function (c0, i) { return '<span class="colorbtn" title="Color ' + (i + 1) + '" style="background:' + c0 + '"><input type="color" data-i="' + i + '" value="' + c0 + '"></span>'; }).join("");
       wrap.dataset.key = key;
