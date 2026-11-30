@@ -389,6 +389,7 @@
   .ie-map .ie-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: .84rem; }
   .ie-from { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line-strong); flex: none; }
   .ie-row .colorbtn { flex: none; }
+  #s-texcols .colorbtn { width: 34px; height: 34px; }   /* muestran su color actual, no el arcoíris */
 
   /* ---- Negocio ---- */
   .bizbar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -1042,7 +1043,30 @@
         </div>
         <div class="glabel" style="margin-top:14px">Fondo con textura</div>
         <div class="texsw" id="s-bgtex"></div>
-        <p class="note" style="margin-top:6px">La textura sale igual en la vista previa, el A4, el PDF y el PNG. Textos e íconos cambian a un color que resalte encima.</p>
+        <div id="s-texadj" class="hidden">
+          <div class="glabel" style="margin-top:14px">Ajustar la textura</div>
+          <div class="field">
+            <label for="s-texb">Brillo (− oscurece · + aclara)</label>
+            <div class="row"><input type="range" id="s-texb" min="-60" max="60" step="1" value="0"><span class="valtag" id="s-texbval">0 %</span></div>
+          </div>
+          <div class="field">
+            <label for="s-texsat">Intensidad del color (0 = gris)</label>
+            <div class="row"><input type="range" id="s-texsat" min="0" max="200" step="5" value="100"><span class="valtag" id="s-texsatval">100 %</span></div>
+          </div>
+          <div class="field">
+            <label for="s-texhue">Tono (cambia todos los colores)</label>
+            <div class="row"><input type="range" id="s-texhue" min="-180" max="180" step="5" value="0"><span class="valtag" id="s-texhueval">0°</span></div>
+          </div>
+          <div class="field" id="s-texcolsf">
+            <label>Colores de la textura (toca uno para cambiarlo)</label>
+            <div class="swatches" id="s-texcols"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            <button class="btn" id="s-texseed" title="Mueve las manchas, vetas o piezas a otro lugar">Otra variación</button>
+            <button class="linkbtn" id="s-texreset">Restablecer</button>
+          </div>
+        </div>
+        <p class="note" style="margin-top:6px">La textura sale igual en la vista previa, el A4, el PDF y el PNG. Textos e íconos cambian a un color que resalte encima (también si aclaras u oscureces mucho el fondo).</p>
       </div>
 
       <!-- Elemento seleccionado -->
@@ -3293,7 +3317,8 @@
       }
       g.restore();
       for (var gk = 0; gk < 3; gk++) {   // rayones negros en los bordes
-        var gp2 = texEdgePt(R, w, h, true), ga = (R() - 0.5) * 0.5, gl2 = 12 + R() * Math.max(w, h) * 0.3;
+        var gp2 = texEdgePt(R, w, h, true), ga = (R() - 0.5) * 0.5, gl2 = 6 + R() * w * 0.22;
+        gp2[0] = gp2[0] < w / 2 ? Math.min(gp2[0], w * 0.12) : Math.max(gp2[0], w * 0.88);
         g.save(); g.translate(gp2[0] * S, gp2[1] * S); g.rotate(ga);
         texBrush(g, R, S, -gl2 / 2, gl2 / 2, 0, 1.2 + R() * 2.2, "#111318", 0.85); g.restore();
       }
@@ -3313,19 +3338,75 @@
       texDots(g, R, S, w, h, Math.round(w * h * 0.04), ["rgba(120,100,80,.08)"], 0.03, 0.1);   // grano del papel
     }
   }
+  // ---- Ajustes de la textura (Soportes → Fondo): A = { b (brillo −60…60), sat (0…200, 100 normal), hue (−180…180°), seed, pal [hex] } ----
+  // Colores que se pueden cambiar: la paleta de las multicolor, el toldo y el mantel
+  function texColorKey(T) { return T.pal ? "pal" : T.awn ? "awn" : T.kind === "gingham" ? "base" : null; }
+  function rgbStr2hex(v) { return /^#/.test(v) ? v : rgb2hex(v.split(",").map(Number)); }
+  function texColors(T) { var k = texColorKey(T); return !k ? [] : k === "pal" ? T.pal.map(rgbStr2hex) : [T[k]]; }
+  // Textura con la semilla y los colores del ajuste
+  function texEff(id, A) {
+    var T = TEX[id]; if (!A || !T) return T;
+    var o = Object.assign({}, T), k = texColorKey(T);
+    if (A.seed) o.seed = A.seed;
+    if (A.pal && k) {
+      if (k === "pal") o.pal = T.pal.map(function (v, i) { var c = A.pal[i] || rgbStr2hex(v); return /^#/.test(v) ? c : hex2rgb(c).join(","); });
+      else o[k] = A.pal[0] || T[k];
+    }
+    return o;
+  }
+  function texAdjOn(A) { return !!(A && (A.b || (A.sat != null && A.sat !== 100) || A.hue)); }
+  // Matriz de color (tono y saturación, como los filtros CSS) + brillo
+  function texMatrix(A) {
+    var r = (A.hue || 0) * Math.PI / 180, c = Math.cos(r), n = Math.sin(r), t = A.sat == null ? 1 : A.sat / 100;
+    var H = [0.213 + c * 0.787 - n * 0.213, 0.715 - c * 0.715 - n * 0.715, 0.072 - c * 0.072 + n * 0.928,
+      0.213 - c * 0.213 + n * 0.143, 0.715 + c * 0.285 + n * 0.140, 0.072 - c * 0.072 - n * 0.283,
+      0.213 - c * 0.213 - n * 0.787, 0.715 - c * 0.715 + n * 0.715, 0.072 + c * 0.928 + n * 0.072];
+    var Sm = [0.213 + 0.787 * t, 0.715 - 0.715 * t, 0.072 - 0.072 * t, 0.213 - 0.213 * t, 0.715 + 0.285 * t, 0.072 - 0.072 * t,
+      0.213 - 0.213 * t, 0.715 - 0.715 * t, 0.072 + 0.928 * t], M = [];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) M[i * 3 + j] = Sm[i * 3] * H[j] + Sm[i * 3 + 1] * H[3 + j] + Sm[i * 3 + 2] * H[6 + j];
+    return { M: M, b: (A.b || 0) / 100 };
+  }
+  function texAdjRGB(rgb, X) {
+    var M = X.M, out = [0, 1, 2].map(function (i) { return M[i * 3] * rgb[0] + M[i * 3 + 1] * rgb[1] + M[i * 3 + 2] * rgb[2]; });
+    return out.map(function (v) { v = X.b > 0 ? v + (255 - v) * X.b : v * (1 + X.b); return Math.max(0, Math.min(255, v)); });
+  }
+  function texAdjPixels(cv, A) {
+    var g = cv.getContext("2d"), im = g.getImageData(0, 0, cv.width, cv.height), p = im.data, X = texMatrix(A), M = X.M, b = X.b;
+    for (var i = 0; i < p.length; i += 4) {
+      var r = p[i], gg = p[i + 1], bb = p[i + 2];
+      var nr = M[0] * r + M[1] * gg + M[2] * bb, ng = M[3] * r + M[4] * gg + M[5] * bb, nb = M[6] * r + M[7] * gg + M[8] * bb;
+      if (b > 0) { nr += (255 - nr) * b; ng += (255 - ng) * b; nb += (255 - nb) * b; } else if (b < 0) { nr *= 1 + b; ng *= 1 + b; nb *= 1 + b; }
+      p[i] = nr; p[i + 1] = ng; p[i + 2] = nb;   // Uint8ClampedArray recorta solo
+    }
+    g.putImageData(im, 0, 0);
+  }
+  // Color promedio de la textura con el ajuste (para elegir la tinta y los contrastes)
+  function texEffBg(id, A) {
+    var T = TEX[id]; if (!T) return null;
+    var bg = T.bg, k = texColorKey(T);
+    if (A && A.pal && k === "base") bg = A.pal[0];
+    else if (A && A.pal && k === "pal") {
+      var cols = texColors(texEff(id, A)), avg = [0, 0, 0];
+      cols.forEach(function (c0) { var v = hex2rgb(c0); avg[0] += v[0] / cols.length; avg[1] += v[1] / cols.length; avg[2] += v[2] / cols.length; });
+      bg = T.kind === "brush" ? rgb2hex(avg) : mix(T.bg, rgb2hex(avg), 0.2);
+    }
+    return texAdjOn(A) ? rgb2hex(texAdjRGB(hex2rgb(bg), texMatrix(A))) : bg;
+  }
+  function texAdjKey(A) { return A ? [A.b || 0, A.sat == null ? 100 : A.sat, A.hue || 0, A.seed || 0, (A.pal || []).join(",")].join("/") : ""; }
   var texCache = [];
-  function texCanvas(id, w, h, S) {
-    var key = id + "|" + w.toFixed(2) + "|" + h.toFixed(2) + "|" + S.toFixed(3);
+  function texCanvas(id, w, h, S, A) {
+    var key = id + "|" + w.toFixed(2) + "|" + h.toFixed(2) + "|" + S.toFixed(3) + "|" + texAdjKey(A);
     for (var i = 0; i < texCache.length; i++) if (texCache[i].key === key) return texCache[i].cv;
     var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.ceil(w * S)); cv.height = Math.max(1, Math.ceil(h * S));
-    texPaint(cv.getContext("2d"), TEX[id], w, h, S);
+    texPaint(cv.getContext("2d"), texEff(id, A), w, h, S);
+    if (texAdjOn(A)) texAdjPixels(cv, A);
     texCache.push({ key: key, cv: cv }); if (texCache.length > 8) texCache.shift();
     return cv;
   }
-  // Dibuja la textura id en el rectángulo (x, y, w, h) en mm, a S px/mm
-  function drawTexture(c, id, x, y, w, h, S) {
+  // Dibuja la textura id en el rectángulo (x, y, w, h) en mm, a S px/mm (A: ajustes opcionales)
+  function drawTexture(c, id, x, y, w, h, S, A) {
     if (!TEX[id] || !(w > 0) || !(h > 0)) return;
-    var cv = texCanvas(id, w, h, S);
+    var cv = texCanvas(id, w, h, S, A);
     c.save(); c.beginPath(); c.rect(x * S, y * S, w * S, h * S); c.clip();
     c.drawImage(cv, x * S, y * S, cv.width, cv.height);
     c.restore();
@@ -4480,7 +4561,7 @@
     c.clip();
     c.fillStyle = sup.bg;
     c.fillRect(-B, -B, W + 2 * B, H + 2 * B);
-    if (sup.texture && TEX[sup.texture]) drawTexture(c, sup.texture, -(bleed || 0), -(bleed || 0), sup.w + 2 * (bleed || 0), sup.h + 2 * (bleed || 0), S);
+    if (sup.texture && TEX[sup.texture]) drawTexture(c, sup.texture, -(bleed || 0), -(bleed || 0), sup.w + 2 * (bleed || 0), sup.h + 2 * (bleed || 0), S, sup.texAdj);
     sup.els.forEach(function (e) { supDrawEl(c, e, S); });
     c.restore();
   }
@@ -5272,7 +5353,13 @@
 
   // El logo listo para un fondo: si es negro/gris y no se distingue, se tiñe de blanco o negro
   // Color de tinta que resalta sobre un fondo (en madera, café oscuro)
-  function inkFor(d) { return TEX[d.texture] ? TEX[d.texture].ink : lum(d.bg) < 0.5 ? "#ffffff" : "#111318"; }
+  function inkFor(d) {
+    var T = TEX[d.texture];
+    if (!T) return lum(d.bg) < 0.5 ? "#ffffff" : "#111318";
+    if (!d.texAdj) return T.ink;
+    var bg = texEffBg(d.texture, d.texAdj);   // con brillo o colores cambiados, la tinta puede tener que voltearse
+    return Math.abs(lum(bg) - lum(T.ink)) >= 0.4 ? T.ink : lum(bg) < 0.5 ? "#ffffff" : "#111318";
+  }
 
   function logoFor(d, needSrc) {
     var lg = supLogo, bg = d.bg;
@@ -5694,7 +5781,7 @@
 
   // Diseño de un modelo con el logo actual y, si está activado, sus colores
   function supTemplateDesign(t, W, H, needSrc) {
-    var d = { w: W, h: H, bg: t.bg, baseBg: t.bg, rounded: false, shape: t.fit && t.fit.shape || null, els: supTemplateEls(t, W, H) };
+    var d = { w: W, h: H, bg: t.bg, baseBg: t.bg, rounded: false, shape: t.fit && t.fit.shape || null, els: supTemplateEls(t, W, H), texAdj: sup.texAdj || null };
     applyMaterial(d, sup.material);
     if (supPay && supPay.logo) fillSlots(d, "paylogo", supPay.logo.img, supPay.logo.src);
     if (!supLogo) return d;
@@ -5712,7 +5799,8 @@
     d.material = mat || "free";
     if (!MATS[mat]) { d.texture = null; return; }
     var M = MATS[mat];
-    d.bg = M.bg; d.baseBg = M.bg; d.texture = M.texture || null;
+    d.texture = M.texture || null;
+    d.bg = d.baseBg = d.texture ? texEffBg(d.texture, d.texAdj) : M.bg;
     var ink = inkFor(d);
     d.els.forEach(function (e) {
       if (e.type === "img" || e.type === "qr") return;
@@ -5738,8 +5826,54 @@
     $("s-tex").classList.toggle("hidden", !isTex);
     texPicker($("s-tex"), isTex ? sup.material : null);
     texPicker($("s-bgtex"), sup.texture || null);
+    supTexAdjUI();
   }
+  // Panel "Ajustar la textura"
+  function supTexAdjUI() {
+    var T = TEX[sup.texture], box = $("s-texadj");
+    box.classList.toggle("hidden", !T); if (!T) return;
+    var A = sup.texAdj || {};
+    [["s-texb", A.b || 0, function (v) { return (v > 0 ? "+" : "") + v + " %"; }],
+     ["s-texsat", A.sat == null ? 100 : A.sat, function (v) { return v + " %"; }],
+     ["s-texhue", A.hue || 0, function (v) { return v + "°"; }]].forEach(function (r) {
+      if (document.activeElement !== $(r[0])) $(r[0]).value = r[1];
+      $(r[0] + "val").textContent = r[2](r[1]);
+    });
+    var cols = texColors(texEff(sup.texture, sup.texAdj)), wrap = $("s-texcols"), key = sup.texture + "|" + cols.length;
+    $("s-texcolsf").classList.toggle("hidden", !cols.length);
+    if (wrap.dataset.key !== key) {
+      wrap.innerHTML = cols.map(function (c0, i) { return '<span class="colorbtn" title="Color ' + (i + 1) + '" style="background:' + c0 + '"><input type="color" data-i="' + i + '" value="' + c0 + '"></span>'; }).join("");
+      wrap.dataset.key = key;
+    } else Array.prototype.forEach.call(wrap.querySelectorAll("input"), function (inp, i) { if (document.activeElement !== inp) inp.value = cols[i]; inp.parentNode.style.background = cols[i]; });
+  }
+  // Cambia el ajuste; si la tinta debe voltearse (claro ↔ oscuro), recolorea textos e íconos como al elegir la textura
+  function supTexAdj(patch, final) {
+    var A = patch === null ? {} : Object.assign({}, sup.texAdj || {}, patch);
+    if (!A.b) delete A.b; if (A.sat == null || A.sat === 100) delete A.sat; if (!A.hue) delete A.hue;
+    if (!A.seed) delete A.seed; if (!A.pal) delete A.pal;
+    var ink0 = inkFor(sup);
+    sup.texAdj = Object.keys(A).length ? A : null;   // siempre un objeto nuevo (las copias de la hoja A4 no cambian)
+    if (inkFor(sup) !== ink0) { supSetMaterial(sup.material); return; }
+    sup.bg = sup.baseBg = texEffBg(sup.texture, sup.texAdj);
+    supTexAdjUI(); renderSup();
+    if (final) { buildSupTplGrid(); saveSup(); }
+  }
+  [["s-texb", "b"], ["s-texsat", "sat"], ["s-texhue", "hue"]].forEach(function (r) {
+    ["input", "change"].forEach(function (evn) {
+      $(r[0]).addEventListener(evn, function (ev) { var p = {}; p[r[1]] = parseInt(ev.target.value, 10) || 0; supTexAdj(p, evn === "change"); });
+    });
+  });
+  ["input", "change"].forEach(function (evn) {
+    $("s-texcols").addEventListener(evn, function (ev) {
+      var inp = ev.target.closest("input"); if (!inp) return;
+      var pal = texColors(texEff(sup.texture, sup.texAdj)); pal[+inp.dataset.i] = inp.value;
+      supTexAdj({ pal: pal }, evn === "change");
+    });
+  });
+  $("s-texseed").addEventListener("click", function () { supTexAdj({ seed: 1 + Math.floor(Math.random() * 2147483000) }, true); });
+  $("s-texreset").addEventListener("click", function () { supTexAdj(null, true); });
   function supSetMaterial(m) {
+    if (m !== sup.material) sup.texAdj = null;
     if (m === "free") {
       sup.material = "free"; sup.texture = null;
       // vuelve a los colores del modelo elegido, si hay uno
@@ -6712,7 +6846,7 @@
   }
   // Diseño de Soportes en JSON (también se guarda como adjunto de una venta)
   function supPack(withImg) {
-      return JSON.stringify({ link: sup.link || "", w: sup.w, h: sup.h, preset: sup.preset, bg: sup.bg, rounded: sup.rounded, baseBg: sup.baseBg, logoPal: sup.logoPal, tplId: sup.tplId, material: sup.material, texture: sup.texture, shape: sup.shape || null,
+      return JSON.stringify({ link: sup.link || "", texAdj: sup.texAdj || null, w: sup.w, h: sup.h, preset: sup.preset, bg: sup.bg, rounded: sup.rounded, baseBg: sup.baseBg, logoPal: sup.logoPal, tplId: sup.tplId, material: sup.material, texture: sup.texture, shape: sup.shape || null,
         logo: withImg && supLogo ? { src0: supLogo.src0, pal: supLogo.pal, ink: supLogo.ink, tintable: supLogo.tintable } : null,
         pay: supPay ? { text: supPay.text, logo: withImg && supPay.logo ? supPay.logo.src : null } : null,
         els: sup.els.filter(function (e) { return withImg || e.type !== "img"; }).map(function (e) {
@@ -6729,7 +6863,7 @@
       ];
       return;
     }
-    ["w", "h", "preset", "bg", "rounded", "baseBg", "logoPal", "tplId", "material", "texture", "shape", "link"].forEach(function (k) { if (k in o) sup[k] = o[k]; });
+    ["w", "h", "preset", "bg", "rounded", "baseBg", "logoPal", "tplId", "material", "texture", "shape", "link", "texAdj"].forEach(function (k) { if (k in o) sup[k] = o[k]; });
     if (o.logo && o.logo.src0) supLoadImg(o.logo.src0, function (img) {
       if (!img) return;
       supLogo = { img: img, src0: o.logo.src0, pal: o.logo.pal || [], ink: o.logo.ink, tintable: o.logo.tintable };
