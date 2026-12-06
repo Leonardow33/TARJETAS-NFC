@@ -116,8 +116,8 @@ No necesita batería, no se descarga y no requiere internet en el soporte: el ch
 | 3 soportes NFC | **S/ 120** | S/ 40 |
 | 4 soportes NFC + **2 tarjetas NFC con soporte pequeño de regalo** (1 link cada una) | **S/ 148** | S/ 37 |
 | Combo: 1 soporte + 2 tarjetas NFC | **S/ 78** | — |
-| Tarjeta NFC adicional, con 1 link (una red social, WhatsApp Business o tu web) | **S/ 18** | — |
-| Tarjeta NFC con todos tus links (abre tu tarjeta digital: WhatsApp, redes, reseñas, ubicación y guardar contacto) | **S/ 25** | — |
+| Tarjeta NFC con soporte pequeño, 1 link (una red social, WhatsApp Business o tu web) | **S/ 25** sola · **S/ 18** junto a un soporte | — |
+| Tarjeta NFC con todos tus links (abre tu tarjeta digital: WhatsApp, redes, reseñas, ubicación y guardar contacto) | **S/ 30** sola · **S/ 25** junto a un soporte | — |
 | Carta virtual estándar | **S/ 150** | — |
 | Carta virtual personalizada | **S/ 250** | — |
 
