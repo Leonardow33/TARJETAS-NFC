@@ -114,15 +114,20 @@ No necesita batería, no se descarga y no requiere internet en el soporte: el ch
 | 1 soporte NFC | **S/ 49** | S/ 49 |
 | 2 soportes NFC | **S/ 88** | S/ 44 |
 | 3 soportes NFC | **S/ 120** | S/ 40 |
-| 4 soportes NFC + **2 tarjetas NFC con soporte pequeño de regalo** | **S/ 148** | S/ 37 |
+| 4 soportes NFC + **2 tarjetas NFC con soporte pequeño de regalo** (1 link cada una) | **S/ 148** | S/ 37 |
 | Combo: 1 soporte + 2 tarjetas NFC | **S/ 78** | — |
-| Tarjeta NFC adicional | **S/ 18** | — |
+| Tarjeta NFC adicional, con 1 link (una red social, WhatsApp Business o tu web) | **S/ 18** | — |
+| Tarjeta NFC con todos tus links (abre tu tarjeta digital: WhatsApp, redes, reseñas, ubicación y guardar contacto) | **S/ 25** | — |
 | Carta virtual estándar | **S/ 150** | — |
 | Carta virtual personalizada | **S/ 250** | — |
 
 **Cada soporte incluye:** el soporte de acrílico, el sticker personalizado con laminado protector, el chip NFC grabado con tu link y el QR impreso.
 
-**Pedidos por volumen** (cadenas, franquicias, eventos, 10 unidades o más): precio especial. Escríbenos por WhatsApp para cotizar.
+**Pedidos grandes de soportes personalizados** (cadenas, franquicias, eventos): desde 10 unidades S/ 36 c/u · desde 20 S/ 35 · desde 50 S/ 33 · desde 100 S/ 31.
+
+**Soportes genéricos** (diseño de fábrica para reseñas de Google, sin tu logo; solo se programa el chip NFC con tu link): S/ 30 c/u · desde 5 S/ 27 · desde 10 S/ 25 · desde 20 S/ 22 · desde 50 S/ 20.
+
+**¿Tienes una agencia de marketing o manejas varios negocios?** Pregunta por nuestro programa de partners. (No publicar aquí los precios de partners: van solo en su catálogo en PDF.)
 
 **Envío y entrega:** [POR DEFINIR: zonas, costo de envío o entrega en persona y plazo, p. ej. "Lima: X días hábiles"]
 
