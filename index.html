@@ -1556,6 +1556,12 @@
         <button class="btn primary" id="b-catcli">Catálogo para negocios (PDF)</button>
         <button class="btn" id="b-catpar">Catálogo para agencias / partners (PDF)</button>
       </div>
+      <div class="s-tools" style="margin-top:8px">
+        <label class="btn" for="b-catfoto">Cambiar la foto real de la portada</label>
+        <button class="linkbtn hidden" id="b-catfotodel">Volver a la foto de ejemplo</button>
+      </div>
+      <input type="file" id="b-catfoto" accept="image/*">
+      <p class="note" id="b-catfotonote" style="margin-top:6px"></p>
       <p class="note" style="margin-top:8px">Los precios con tu marca salen de tus <b>planes</b> (Costos, precios y tiempos). El catálogo para negocios <b>no</b> lleva los precios de partners; el de agencias lleva solo los de partners y el precio público como referencia. Ninguno muestra tus costos.</p>
       <details class="howto">
         <summary>Precios del catálogo (genéricos y partners) y tu ganancia</summary>
@@ -7936,7 +7942,54 @@
     return cv;
   }
 
-  function catalogPDF(kind) {
+  // ---- Foto real de la portada del catálogo (la del usuario en localStorage o la de ejemplo del repo) ----
+  var CAT_FOTO_KEY = "nfc-catfoto", CAT_FOTO_DEF = "catalogo/personalizados.jpg";
+  function catFotoSaved() { try { return localStorage.getItem(CAT_FOTO_KEY); } catch (e) { return null; } }
+  function catPhoto(cb) {
+    var saved = catFotoSaved(), tried = 0, im = new Image();
+    im.onload = function () { cb(im); };
+    im.onerror = function () { if (!tried && saved) { tried = 1; im.src = CAT_FOTO_DEF; } else cb(null); };
+    im.src = saved || CAT_FOTO_DEF;
+  }
+  // recorte "cover" con esquinas redondeadas sobre el color de fondo dado (para pegarlo en el PDF como JPEG)
+  function catPhotoPanel(img, wmm, hmm, bg) {
+    var S = 12, cv = document.createElement("canvas"); cv.width = Math.round(wmm * S); cv.height = Math.round(hmm * S);
+    var g = cv.getContext("2d"), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+    g.save(); g.beginPath(); if (g.roundRect) g.roundRect(0, 0, cv.width, cv.height, 3 * S); else g.rect(0, 0, cv.width, cv.height); g.clip();
+    var k = Math.max(cv.width / iw, cv.height / ih), dw = iw * k, dh = ih * k;
+    g.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) * 0.4, dw, dh);
+    g.restore();
+    return cv;
+  }
+  function catFotoUI() {
+    var has = !!catFotoSaved();
+    $("b-catfotodel").classList.toggle("hidden", !has);
+    $("b-catfotonote").innerHTML = has ? "La portada usa <b>tu foto</b>. Se guarda en este navegador (no va en el respaldo JSON: en otro equipo, súbela otra vez)."
+      : "La portada usa la foto de ejemplo (stand de casa&amp;estilo y tarjeta de Camel). Sube otra foto real de tus trabajos cuando quieras.";
+  }
+  $("b-catfoto").addEventListener("change", function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1400 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        try { localStorage.setItem(CAT_FOTO_KEY, cv.toDataURL("image/jpeg", 0.86)); }
+        catch (e) { alert("No hay espacio en este navegador para guardar la foto. Prueba con una más pequeña."); }
+        catFotoUI();
+      };
+      im.onerror = function () { alert("No se pudo leer esa imagen."); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+  $("b-catfotodel").addEventListener("click", function () { try { localStorage.removeItem(CAT_FOTO_KEY); } catch (e) {} catFotoUI(); });
+  catFotoUI();
+
+  function catalogPDF(kind, photo) {
     var JsPDF = getJsPDF(); if (!JsPDF) return;
     var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
     var PW = 210, PH = 297, M = 16, DARK = "#111318", GOLD = "#c9a34e", GRAY = "#5b616e", SOFT = "#f3f4f7", INK = "#2b2d33";
@@ -7961,7 +8014,10 @@
     }
     function cover(kick, title, desc, model, mat) {
       fill(DARK); doc.rect(0, 0, PW, 104, "F");
-      hero(model, mat, 122, 7, 74);
+      if (photo) {
+        doc.addImage(catPhotoPanel(photo, 74, 86, DARK).toDataURL("image/jpeg", 0.9), "JPEG", 122, 8, 74, 86);
+        font(7.5); color("#8b909c"); doc.text("Foto real: stand y tarjeta personalizados", 159, 99, { align: "center" });
+      } else hero(model, mat, 122, 7, 74);
       font(8.5, "bold"); color(GOLD); doc.text(kick.toUpperCase(), M, 24, { charSpace: 0.6 });
       var y = para(title, M, 30, 96, 24, "#ffffff", "bold", 1.12);
       gbar(M, y + 3, 36, 1.4);
@@ -8135,13 +8191,13 @@
     } else {
       var pMin = pSt.length ? pSt[0].p : 0, pLow = pSt.length ? pSt[pSt.length - 1].p : 0;
       // ===== Página 1: programa =====
-      cover("Programa de partners", "Ofrece soportes NFC a tus clientes con precio de partner",
-        "Para agencias de marketing, community managers y diseñadores que trabajan con negocios. Tú vendes; nosotros diseñamos, imprimimos, laminamos y programamos.", "resenas", "white");
+      cover("Programa de partners · agencias", "Vende soportes NFC personalizados con la marca de tus clientes",
+        "Cada stand y tarjeta lleva el logo y los colores del negocio de tu cliente: un producto único que no consigue en ninguna tienda. Tú vendes; nosotros hacemos el resto.", "resenas", "white");
       y = head("Beneficios", "Lo que ganas como partner", 116);
       var ben = [
         ["Ganas hasta " + sol(uStand - pLow) + " por stand", "Tu precio: desde " + sol(pMin) + " c/u" + (pLow < pMin ? " y baja con la cantidad hasta " + sol(pLow) + " c/u" : "") + ". Vendiéndolo al precio público de " + sol(uStand) + ", ganas de " + sol(uStand - pMin) + " a " + sol(uStand - pLow) + " por stand."],
         [gift ? "1 tarjeta de regalo cada " + gift + " stands" : "Tarjetas adicionales", gift ? "Por cada " + gift + " stands personalizados de un pedido, una tarjeta NFC sin costo para tu cliente, con 1 link: una red social, WhatsApp Business o web." : "Tarjeta NFC de 1 link a " + sol(C.pCard) + " c/u junto a un stand."],
-        ["Material para vender", "Te enviamos el diseño, la maqueta 3D y un video corto del soporte para que se lo muestres a tu cliente antes de cerrar la venta."],
+        ["Con la marca de tu cliente", "Su logo, sus colores y fondos como madera o mármol. Te enviamos la maqueta 3D y un video para que lo apruebe antes de pagar."],
         ["Tú solo entregas", "Diseño, impresión, laminado y programación del chip NFC y del QR. Lo recibes listo y probado."]
       ];
       y = boxes(ben, y, 26) + 3;
@@ -8198,8 +8254,10 @@
     $(id).addEventListener("click", function () {
       var b = $(id), t0 = b.textContent; b.textContent = "Generando…"; b.disabled = true;
       setTimeout(function () {
-        try { catalogPDF(id === "b-catpar" ? "partner" : "cli"); } catch (err) { alert("No se pudo crear el catálogo: " + err.message); }
-        b.textContent = t0; b.disabled = false;
+        catPhoto(function (img) {
+          try { catalogPDF(id === "b-catpar" ? "partner" : "cli", img); } catch (err) { alert("No se pudo crear el catálogo: " + err.message); }
+          b.textContent = t0; b.disabled = false;
+        });
       }, 30);
     });
   });
