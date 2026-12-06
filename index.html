@@ -8219,10 +8219,11 @@
       y = head("Precios de partner", "Tu precio por cantidad", 22);
       var tw1 = PW - 2 * M, gPub = gen.length ? gen[0].p : 0;
       function gain(pub, pr) { return pub > pr ? sol(pub - pr) : "-"; }
-      function ptable(title, sub, L, pub, unitLbl) {
+      function ptable(title, sub, L, pub, unitLbl, wT) {
+        var T = wT || tw1, nar = T < tw1 - 1;
         font(11, "bold"); color(DARK); doc.text(title, M, y + 2);
         var sw = doc.getTextWidth(title); font(8.8); color(GRAY); doc.text(sub, M + sw + 3, y + 2);
-        y = table(M, y + 5, [{ t: "Cantidad", w: tw1 * 0.36 }, { t: "Tu precio c/u", w: tw1 * 0.28, a: "r" }, { t: pub ? "Ganas por " + unitLbl + " (vendido a " + sol(pub) + ")" : "", w: tw1 * 0.36, a: "r" }],
+        y = table(M, y + 5, [{ t: "Cantidad", w: T * 0.32 }, { t: "Tu precio c/u", w: T * 0.3, a: "r" }, { t: pub ? (nar ? "Ganas (a " + sol(pub) + ")" : "Ganas por " + unitLbl + " (vendido a " + sol(pub) + ")") : "", w: T * 0.38, a: "r" }],
           L.map(function (t, i) { return [L.length === 1 && t.min === 1 ? "Cualquier cantidad" : catRange(L, i) + " unid.", sol(t.p), pub ? gain(pub, t.p) : ""]; }), 1) + 7;
       }
       ptable("Stand NFC personalizado", "con tu logo o el de tu cliente", pSt, uStand, "stand");
@@ -8232,9 +8233,16 @@
         ["Con 1 link (red social, WhatsApp Business o web)", sol(C.pCardSolo) + " c/u", sol(C.pCard) + " c/u"],
         ["Con todos los links (tarjeta digital)", sol(C.pCardAllSolo) + " c/u", sol(C.cardAll) + " c/u"]
       ], 2) + 7;
-      if (pGen.length) ptable("Stand genérico", "diseño de fábrica, programado con el link", pGen, gPub, "stand");
-      font(8); color(GRAY); doc.text("Ganancia de referencia si lo vendes a nuestro precio público por unidad. Tú decides tu precio.", M, y - 3);
-      y += 3;
+      var gBot = 0;
+      if (pGen.length) {
+        var gy0 = y, gw = 50, gh = gw * 1060 / 900;
+        doc.addImage(genShot(link).toDataURL("image/jpeg", 0.9), "JPEG", PW - M - gw, gy0 + 4, gw, gh);
+        font(7); color(GRAY); doc.text("Modelos genéricos de referencia", PW - M - gw / 2, gy0 + 4 + gh + 3, { align: "center" });
+        gBot = gy0 + 4 + gh + 5;
+        ptable("Stand genérico", "diseño de fábrica, programado con el link", pGen, gPub, "stand", tw1 - gw - 6);
+      }
+      font(8); color(GRAY); doc.text(doc.splitTextToSize("Ganancia de referencia si lo vendes a nuestro precio público por unidad. Tú decides tu precio.", pGen.length ? tw1 - 56 : tw1), M, y - 3);
+      y = Math.max(y + 5, gBot + 3);
       var ex = pSt.filter(function (t) { return t.min > 1; })[0] || pSt[0], q = ex ? Math.max(10, ex.min) : 10, pq = catAt(pSt, q);
       fill(SOFT); doc.roundedRect(M, y, PW - 2 * M, gift ? 21 : 15, 3, 3, "F");
       fill(GOLD); doc.roundedRect(M, y, 2.2, gift ? 21 : 15, 1, 1, "F");
