@@ -1550,6 +1550,21 @@
       </div>
       <p class="note" style="margin-top:8px">El costo sale del catálogo y de tus tiempos (Costos, precios y tiempos). El <b>precio mínimo</b> es lo más bajo que puedes dejarlo sin bajar de tu margen mínimo; por debajo del <b>costo</b> pierdes plata. Los escalones en rojo quedan bajo el mínimo.</p>
     </div>
+    <div class="group" style="margin-top:14px" id="b-cat">
+      <div class="glabel">Catálogo de precios para enviar (PDF)</div>
+      <div class="s-tools">
+        <button class="btn primary" id="b-catcli">Catálogo para negocios (PDF)</button>
+        <button class="btn" id="b-catpar">Catálogo para agencias / partners (PDF)</button>
+      </div>
+      <p class="note" style="margin-top:8px">Los precios con tu marca salen de tus <b>planes</b> (Costos, precios y tiempos). El catálogo para negocios <b>no</b> lleva los precios de partners; el de agencias lleva solo los de partners y el precio público como referencia. Ninguno muestra tus costos.</p>
+      <details class="howto">
+        <summary>Precios del catálogo (genéricos y partners) y tu ganancia</summary>
+        <p class="note">Escalas como <code>cantidad:precio</code> separadas por comas. Ej.: <code>1:30, 5:27, 10:25</code> = de 1 a 4 a S/ 30, de 5 a 9 a S/ 27 y desde 10 a S/ 25.</p>
+        <div class="opts" id="b-catf"></div>
+        <div class="glabel" style="margin-top:12px">Tu ganancia por unidad (solo para ti, no sale en el PDF)</div>
+        <ul id="b-catm"></ul>
+      </details>
+    </div>
     <div class="bizcols">
       <div class="bizcol">
         <div class="group">
@@ -6089,11 +6104,8 @@
   });
 
   // ---- Brochure PDF para clientes (A4, 3 páginas) ----
-  function brochurePDF() {
-    var JsPDF = getJsPDF(); if (!JsPDF) return;
-    var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-    var PW = 210, PH = 297, M = 16, DARK = "#111318", GOLD = "#c9a34e", GRAY = "#5b616e", SOFT = "#f3f4f7";
-    var GC = ["#4285f4", "#ea4335", "#fbbc05", "#34a853"];
+  // Ayudantes para los PDF hechos con jsPDF (brochure y catálogo): colores, texto con ajuste de línea, QR vectorial
+  function pdfKit(doc, DARK, GC) {
     function fill(h) { var c = hex2rgb(h); doc.setFillColor(c[0], c[1], c[2]); }
     function stroke(h) { var c = hex2rgb(h); doc.setDrawColor(c[0], c[1], c[2]); }
     function color(h) { var c = hex2rgb(h); doc.setTextColor(c[0], c[1], c[2]); }
@@ -6122,21 +6134,29 @@
         c = c2;
       }
     }
+    return { fill: fill, stroke: stroke, color: color, font: font, para: para, dot: dot, num: num, gbar: gbar, qrPDF: qrPDF };
+  }
+  // Modelo predeterminado de Soportes dibujado plano (sin el logo ni los colores del cliente actual), con su QR al link dado
+  function broFlat(id, S, link, strip) {
+    var t = SUP_TEMPLATES.filter(function (x) { return x.id === id; })[0];
+    var d = { w: 76, h: 127.5, bg: t.bg, baseBg: t.bg, rounded: false, shape: null, material: "free", els: supTemplateEls(t, 76, 127.5) };
+    if (strip) d.els = d.els.filter(function (e) { return e.slot !== "logo" && e.type !== "qr"; });
+    d.els.forEach(function (e) { if (e.type === "qr") { e.text = link; if (e.slot === "pay") e.slot = null; } });
+    var cv = document.createElement("canvas");
+    cv.width = Math.round(76 * S); cv.height = Math.round(127.5 * S);
+    drawSupport(cv.getContext("2d"), S, 0, d);
+    return cv;
+  }
+  function brochurePDF() {
+    var JsPDF = getJsPDF(); if (!JsPDF) return;
+    var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    var PW = 210, PH = 297, M = 16, DARK = "#111318", GOLD = "#c9a34e", GRAY = "#5b616e", SOFT = "#f3f4f7";
+    var GC = ["#4285f4", "#ea4335", "#fbbc05", "#34a853"];
+    var K = pdfKit(doc, DARK, GC), fill = K.fill, stroke = K.stroke, color = K.color, font = K.font, para = K.para, dot = K.dot, num = K.num, gbar = K.gbar, qrPDF = K.qrPDF;
     // modelo predeterminado (sin el logo ni los colores del cliente actual)
     var link = String(tpl.chiplink || "leonardow33.github.io/TARJETAS-NFC/perfil/").trim();
     if (!/^https?:/i.test(link)) link = "https://" + link;
-    function model(id) {
-      var t = SUP_TEMPLATES.filter(function (x) { return x.id === id; })[0];
-      var d = { w: 76, h: 127.5, bg: t.bg, baseBg: t.bg, rounded: false, shape: null, material: "free", els: supTemplateEls(t, 76, 127.5) };
-      d.els.forEach(function (e) { if (e.type === "qr") { e.text = link; if (e.slot === "pay") e.slot = null; } });
-      return d;
-    }
-    function flat(id, S) {
-      var d = model(id), cv = document.createElement("canvas");
-      cv.width = Math.round(76 * S); cv.height = Math.round(127.5 * S);
-      drawSupport(cv.getContext("2d"), S, 0, d);
-      return cv;
-    }
+    function flat(id, S) { return broFlat(id, S, link); }
     var name = tpl.name || "Doriant Cardenas", phone = tpl.phone || "+51 910236424", role = tpl.role || "";
     function footer(pg) {
       stroke("#e2e4ea"); doc.setLineWidth(0.3); doc.line(M, PH - 14, PW - M, PH - 14);
@@ -7605,6 +7625,7 @@
           (b ? f1(q) + (low ? " ⚠ comprar" : "") : '<span class="note">sin compras registradas</span>') + "</td></tr>";
       }).join("") + "</tbody>" : '<tbody><tr><td class="bempty">Registra tus compras de material (tipo "Material") para ver el stock.</td></tr></tbody>';
     renderQuote();
+    renderCat();
     renderClients();
     renderSite();
     bizEditorNums();
@@ -7734,6 +7755,312 @@
     if (!confirm("¿Volver a la escala de descuentos por defecto?")) return;
     biz.cfg.qtiers = BIZ_QTIERS.map(function (t) { return { min: t.min, desc: t.desc }; }); saveBiz(); renderQuote();
   });
+  // ---- Catálogo de precios en PDF: para negocios (público) y para agencias (partners) ----
+  var CAT_DEF = { gen: "1:30, 5:27, 10:25, 20:22, 50:20", genCost: 8, pStand: "1:40, 10:37, 25:35", pCard: 20, pGen: "1:25, 10:22, 25:20", pGift: 3,
+    nombre: "Doriant Cardenas", wa: "+51 910 236 424", web: "https://leonardow33.github.io/TARJETAS-NFC/perfil/" };
+  var CAT_F = [
+    ["gen", "Genéricos (diseño de fábrica): cantidad:precio", "text", 1],
+    ["genCost", "Tu costo por genérico (S/)", "number"],
+    ["pGift", "Partners: 1 tarjeta de regalo cada N stands", "number"],
+    ["pStand", "Partners: stand personalizado, cantidad:precio", "text", 1],
+    ["pCard", "Partners: tarjeta adicional sin soporte (S/)", "number"],
+    ["pGen", "Partners: genérico, cantidad:precio", "text", 1],
+    ["nombre", "Nombre en el catálogo", "text"],
+    ["wa", "WhatsApp en el catálogo", "text"],
+    ["web", "Link del QR de contacto", "url", 1]
+  ];
+  function catCfg() {
+    var c = biz.cfg.cat || {}, o = {};
+    Object.keys(CAT_DEF).forEach(function (k) { o[k] = c[k] != null && String(c[k]).trim() !== "" ? c[k] : CAT_DEF[k]; });
+    return o;
+  }
+  // "1:30, 5:27" → [{min:1,p:30},{min:5,p:27}]
+  function catTiers(str) {
+    var seen = {}, L = [];
+    String(str || "").split(/[,;\n]+/).forEach(function (part) {
+      var m = part.match(/(\d+)\s*[:=]\s*(\d+(?:[.,]\d+)?)/); if (!m) return;
+      var min = Math.max(1, parseInt(m[1], 10)), pr = parseFloat(m[2].replace(",", "."));
+      if (!seen[min] && pr > 0) { seen[min] = 1; L.push({ min: min, p: pr }); }
+    });
+    return L.sort(function (a, b) { return a.min - b.min; });
+  }
+  function catRange(L, i) {
+    var a = L[i].min, n = L[i + 1];
+    if (!n) return a === 1 ? "1 o más" : a + " o más";
+    return n.min - 1 === a ? String(a) : a + " a " + (n.min - 1);
+  }
+  function catAt(L, q) { var pr = L.length ? L[0].p : 0; L.forEach(function (t) { if (q >= t.min) pr = t.p; }); return pr; }
+  function sol(n) { n = num(n); return "S/ " + (Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2)); }
+  function renderCat() {
+    if (!$("b-catf")) return;
+    var C = catCfg();
+    if (!$("b-catf").children.length) {
+      $("b-catf").innerHTML = CAT_F.map(function (f) {
+        return '<div class="field' + (f[3] ? " wide" : "") + '"><label for="b-cat-' + f[0] + '">' + f[1] + '</label><input type="' + f[2] + '" id="b-cat-' + f[0] + '" data-ck="' + f[0] + '"' + (f[2] === "number" ? ' min="0" step="0.5" inputmode="decimal"' : ' maxlength="200" autocomplete="off"') + ' placeholder="' + bizEsc(String(CAT_DEF[f[0]])) + '"></div>';
+      }).join("");
+    }
+    CAT_F.forEach(function (f) { var el = $("b-cat-" + f[0]); if (el && document.activeElement !== el) el.value = C[f[0]]; });
+    function pct(pr, cost) { return pr > 0 ? Math.round((pr - cost) / pr * 100) + " %" : "-"; }
+    function line(lbl, L, cost) {
+      return "<li><b>" + lbl + "</b> (costo " + money(cost) + "): " + (L.length ? L.map(function (t, i) {
+        var g = t.p - cost; return catRange(L, i) + " → " + sol(t.p) + ', ganas <span class="' + (g < 0 ? "neg" : "") + '">' + money(g) + "</span> (" + pct(t.p, cost) + ")";
+      }).join(" · ") : '<span class="neg">escala vacía o mal escrita</span>') + "</li>";
+    }
+    var cS = qCost("stand").total, cT = qCost("tarjeta").total, cG = num(C.genCost), gift = Math.max(0, num(C.pGift));
+    $("b-catm").innerHTML = line("Genérico, público", catTiers(C.gen), cG) + line("Genérico, partner", catTiers(C.pGen), cG) +
+      line("Stand personalizado, partner", catTiers(C.pStand), cS) +
+      line("Tarjeta sin soporte, partner", [{ min: 1, p: num(C.pCard) }], cT) +
+      (gift ? "<li><b>Regalo de partners</b>: 1 tarjeta cada " + gift + " stands te cuesta unos " + money(cT / gift) + " por stand.</li>" : "") +
+      (num(C.pCard) > qBaseDefault("tarjeta") ? '<li><span class="neg">Ojo:</span> la tarjeta para partners (' + sol(C.pCard) + ") está más cara que tu tarjeta adicional al público (" + sol(qBaseDefault("tarjeta")) + "). El catálogo de partners no muestra ese precio público.</li>" : "");
+  }
+  $("b-catf").addEventListener("input", function (ev) {
+    var el = ev.target.closest("[data-ck]"); if (!el) return;
+    biz.cfg.cat = biz.cfg.cat || {};
+    biz.cfg.cat[el.dataset.ck] = el.type === "number" ? (el.value === "" ? "" : num(el.value)) : el.value;
+    saveBiz(); renderCat();
+  });
+
+  function catalogPDF(kind) {
+    var JsPDF = getJsPDF(); if (!JsPDF) return;
+    var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    var PW = 210, PH = 297, M = 16, DARK = "#111318", GOLD = "#c9a34e", GRAY = "#5b616e", SOFT = "#f3f4f7", INK = "#2b2d33";
+    var GC = ["#4285f4", "#ea4335", "#fbbc05", "#34a853"];
+    var K = pdfKit(doc, DARK, GC), fill = K.fill, stroke = K.stroke, color = K.color, font = K.font, para = K.para, dot = K.dot, step = K.num, gbar = K.gbar;
+    var C = catCfg(), gen = catTiers(C.gen), pSt = catTiers(C.pStand), pGen = catTiers(C.pGen), gift = Math.max(0, Math.round(num(C.pGift)));
+    var uStand = qBaseDefault("stand"), uCard = qBaseDefault("tarjeta");
+    var link = String(C.web || "").trim(); if (link && !/^https?:/i.test(link)) link = "https://" + link;
+    var MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    var hoy = new Date(), fecha = MES[hoy.getMonth()] + " " + hoy.getFullYear();
+    var partner = kind === "partner", pages = 2;
+    function footer(pg) {
+      stroke("#e2e4ea"); doc.setLineWidth(0.3); doc.line(M, PH - 14, PW - M, PH - 14);
+      font(8.5); color(GRAY);
+      doc.text((partner ? "Programa de partners" : "Catálogo de precios") + " · " + C.nombre + " · WhatsApp " + C.wa, M, PH - 9);
+      doc.text(String(pg) + " / " + pages, PW - M, PH - 9, { align: "right" });
+    }
+    function hero(id, mat, x, y, w, strip) {
+      var cv = document.createElement("canvas"); cv.width = 900; cv.height = 1060;
+      render3D({ cv: cv, yaw: -26, tex: broFlat(id, 8, link || "https://example.com", strip), w: 76, h: 127.5, mat: mat, meas: false, table: "dark", side: -1 });
+      doc.addImage(cv.toDataURL("image/jpeg", 0.9), "JPEG", x, y, w, w * 1060 / 900);
+    }
+    function cover(kick, title, desc, model, mat) {
+      fill(DARK); doc.rect(0, 0, PW, 110, "F");
+      hero(model, mat, 120, 8, 78);
+      font(8.5, "bold"); color(GOLD); doc.text(kick.toUpperCase(), M, 24, { charSpace: 0.6 });
+      var y = para(title, M, 30, 96, 24, "#ffffff", "bold", 1.12);
+      gbar(M, y + 3, 36, 1.4);
+      y = para(desc, M, y + 9, 94, 10.5, "#c9ccd4", "normal", 1.42);
+      font(9, "bold"); color(GOLD); doc.text("Precios en soles (S/) por unidad · " + fecha, M, Math.min(y + 8, 103));
+    }
+    function head(kick, title, y) {
+      font(8.5, "bold"); color(GOLD); doc.text(kick.toUpperCase(), M, y, { charSpace: 0.6 });
+      font(18, "bold"); color(DARK); doc.text(title, M, y + 8.5);
+      gbar(M, y + 11.5, 30, 1.1);
+      return y + 18;
+    }
+    // tabla: cols [{t, w, a}], filas de textos; la columna con hl va en negrita
+    function table(x, y, cols, rows, hl) {
+      var w = cols.reduce(function (a, c) { return a + c.w; }, 0), rh = 7.4;
+      fill(DARK); doc.roundedRect(x, y, w, rh, 1.5, 1.5, "F"); doc.rect(x, y + rh / 2, w, rh / 2, "F");
+      var cx = x; font(8.8, "bold"); color("#ffffff");
+      cols.forEach(function (c) { doc.text(c.t, c.a === "r" ? cx + c.w - 3 : cx + 3, y + 5, { align: c.a === "r" ? "right" : "left" }); cx += c.w; });
+      rows.forEach(function (r, i) {
+        var yy = y + rh * (i + 1);
+        fill(i % 2 ? "#ffffff" : SOFT); doc.rect(x, yy, w, rh, "F");
+        cx = x;
+        cols.forEach(function (c, j) {
+          font(j === hl ? 10 : 9.2, j === hl ? "bold" : "normal"); color(j === hl ? DARK : INK);
+          doc.text(String(r[j] == null ? "" : r[j]), c.a === "r" ? cx + c.w - 3 : cx + 3, yy + 5.1, { align: c.a === "r" ? "right" : "left" });
+          cx += c.w;
+        });
+      });
+      stroke("#e2e4ea"); doc.setLineWidth(0.25); doc.line(x, y + rh * (rows.length + 1), x + w, y + rh * (rows.length + 1));
+      return y + rh * (rows.length + 1);
+    }
+    function boxes(list, y, ch) {
+      var cw = (PW - 2 * M - 6) / 2;
+      list.forEach(function (k, i) {
+        var cx = M + (i % 2) * (cw + 6), cy = y + Math.floor(i / 2) * (ch + 5);
+        fill(SOFT); doc.roundedRect(cx, cy, cw, ch, 3, 3, "F");
+        fill(GC[i % 4]); doc.roundedRect(cx, cy, 2.2, ch, 1, 1, "F");
+        font(11, "bold"); color(DARK); doc.text(k[0], cx + 7, cy + 8);
+        para(k[1], cx + 7, cy + 11.5, cw - 12, 9.2, GRAY, "normal", 1.38);
+      });
+      return y + Math.ceil(list.length / 2) * (ch + 5);
+    }
+    function flow(title, list, y) {
+      font(12, "bold"); color(DARK); doc.text(title, M, y);
+      var fw = (PW - 2 * M - 3 * 4) / 4;
+      list.forEach(function (f, i) {
+        var fx = M + i * (fw + 4);
+        stroke("#d5d8df"); doc.setLineWidth(0.3); doc.roundedRect(fx, y + 4, fw, 23, 2.5, 2.5, "S");
+        step(i + 1, fx + 6, y + 10, GC[i]);
+        para(f, fx + 3.5, y + 14, fw - 7, 8.6, INK, "bold", 1.3);
+      });
+      return y + 31;
+    }
+    function contact(kick, extra) {
+      var cy0 = PH - 14 - 40;
+      fill(DARK); doc.roundedRect(M, cy0, PW - 2 * M, 34, 3, 3, "F");
+      if (link) {
+        K.qrPDF(link, PW - M - 30, cy0 + 4, 26);
+        font(8); color("#8b909c"); doc.text("Escanea para ver mi tarjeta digital", PW - M - 33, cy0 + 17, { align: "right" });
+      }
+      font(8, "bold"); color(GOLD); doc.text(kick, M + 8, cy0 + 9, { charSpace: 0.5 });
+      font(16, "bold"); color("#ffffff"); doc.text(C.nombre, M + 8, cy0 + 17);
+      font(10.5, "bold"); doc.text("WhatsApp " + C.wa, M + 8, cy0 + 24);
+      if (extra) { font(8.5); color("#c9ccd4"); doc.text(doc.splitTextToSize(extra, PW - 2 * M - 60), M + 8, cy0 + 29.5); }
+      return cy0;
+    }
+    // tarjeta NFC dibujada (vector) con su soporte pequeño
+    function cardIcon(x, y, w) {
+      var h = w * 54 / 85.6;
+      fill("#d9dce3"); doc.roundedRect(x + w * 0.18, y + h - 1.5, w * 0.64, 5, 1, 1, "F");
+      fill(DARK); doc.roundedRect(x, y, w, h, 2.2, 2.2, "F");
+      fill(GOLD); doc.rect(x + 3, y + 3, 7, 1.1, "F");
+      font(7.5, "bold"); color("#ffffff"); doc.text("TU LOGO", x + 3, y + 9);
+      font(6.5, "bold"); color(GOLD); doc.text("NFC", x + w - 3, y + h - 3, { align: "right" });
+      stroke(GOLD); doc.setLineWidth(0.4);
+      [2.2, 3.6, 5].forEach(function (r) { doc.lines([[r * 0.5, r * 0.6], [-r * 0.5, r * 0.6]], x + w - 6 + r * 0.6, y + h / 2 - r * 0.6, [1, 1], "S", false); });
+    }
+    function priceTag(x, y, pr, small) {
+      font(20, "bold"); color(DARK); doc.text(sol(pr), x, y);
+      var tw = doc.getTextWidth(sol(pr));
+      font(9); color(GRAY); doc.text(small, x + tw + 2, y);
+    }
+    var y;
+
+    if (!partner) {
+      // ===== Página 1: con tu marca =====
+      cover("Catálogo y precios", "Soportes y tarjetas NFC para tu negocio",
+        "Tus clientes te dejan reseñas en Google, te siguen en redes o ven tu carta con solo acercar el celular. Cada pieza lleva un chip NFC programado.", "califica-g", "black");
+      y = head("1. Con tu marca", "Diseño personalizado", 123);
+      y = para("Diseñamos el sticker con tu logo y tus colores, lo laminamos y programamos el chip con tu link: reseñas de Google, Instagram, WiFi, carta o Yape. Lleva también un código QR.", M, y, PW - 2 * M, 9.8, GRAY, "normal", 1.4) + 4;
+      var cw = (PW - 2 * M - 6) / 2, ch = 41;
+      [0, 1].forEach(function (i) {
+        var cx = M + i * (cw + 6);
+        fill(SOFT); doc.roundedRect(cx, y, cw, ch, 3, 3, "F");
+        if (i === 0) {
+          var im = broFlat("resenas", 5, link || "https://example.com"), iw = 20.5, ih = iw * 127.5 / 76;
+          doc.addImage(im.toDataURL("image/jpeg", 0.92), "JPEG", cx + 4, y + (ch - ih) / 2, iw, ih, "catst", "FAST");
+          stroke("#d5d8df"); doc.setLineWidth(0.2); doc.rect(cx + 4, y + (ch - ih) / 2, iw, ih, "S");
+        } else cardIcon(cx + 3.5, y + 13, 24);
+        var tx = cx + 31, tw = cw - 35;
+        font(11.5, "bold"); color(DARK); doc.text(i ? "Tarjeta NFC con soporte" : "Stand NFC de mostrador", tx, y + 8);
+        para(i ? "Tamaño tarjeta de crédito, con tu diseño laminado y su soporte pequeño de acrílico para la caja o el mostrador."
+               : "Acrílico en L, blanco o negro: cara de 7.6 x 12.75 cm y base de 5 cm. Sticker de vinil laminado.", tx, y + 11.5, tw, 8.8, GRAY, "normal", 1.36);
+        priceTag(tx, y + ch - 6, i ? uCard : uStand, i ? "c/u, junto a tu pedido" : "c/u");
+      });
+      y += ch + 8;
+      font(12, "bold"); color(DARK); doc.text("Planes", M, y); y += 3;
+      var rows = biz.plans.filter(function (pl) { return num(pl.price) > 0; }).map(function (pl) {
+        var st = num(pl.stands), tj = num(pl.tarjetas), pr = num(pl.price), reg = st * uStand + tj * uCard;
+        var unit = st && !tj ? sol(pr / st) + " c/u" : !st && tj ? sol(pr / tj) + " c/u" : "-";
+        return [pl.name, sol(pr), unit, reg - pr >= 1 ? "Ahorras " + sol(reg - pr) : ""];
+      });
+      var tw0 = PW - 2 * M;
+      y = table(M, y, [{ t: "Plan", w: tw0 * 0.44 }, { t: "Precio", w: tw0 * 0.17, a: "r" }, { t: "Por unidad", w: tw0 * 0.18, a: "r" }, { t: "Ahorro", w: tw0 * 0.21, a: "r" }], rows, 1);
+      y += 5;
+      fill(DARK); doc.roundedRect(M, y, PW - 2 * M, 15, 3, 3, "F");
+      font(10, "bold"); color(GOLD); doc.text("Incluye:", M + 6, y + 8.8);
+      para("diseño con tu logo · maqueta 3D para aprobar antes de imprimir · chip NFC programado con tu link · código QR · sticker laminado", M + 24, y + 4, PW - 2 * M - 30, 9.2, "#e6e8ee", "normal", 1.38);
+      footer(1);
+
+      // ===== Página 2: genéricos =====
+      doc.addPage();
+      y = head("2. Genéricos listos para usar", "Diseño de fábrica, programado con tu link", 22);
+      var lw = 104;
+      var y2 = para("Soporte de acrílico con un diseño estándar para pedir reseñas en Google. No lleva tu logo: solo programamos el chip NFC con el link de tu negocio y lo probamos antes de entregarlo. Ideal si necesitas varios al mejor precio.", M, y, lw, 9.8, GRAY, "normal", 1.4);
+      y2 = para("Funciona acercando el celular (NFC). Si quieres además un código QR con tu link o tu propio diseño, elige el personalizado.", M, y2 + 2, lw, 9, GRAY, "italic", 1.38) + 4;
+      y2 = table(M, y2, [{ t: "Cantidad", w: 52 }, { t: "Precio c/u", w: 52, a: "r" }], gen.map(function (t, i) { return [catRange(gen, i) + (t.min === 1 && !gen[i + 1] ? "" : " unid."), sol(t.p)]; }), 1);
+      hero("califica-g", "black", 128, y - 4, 66, true);
+      font(7.5); color(GRAY); doc.text("Imagen referencial: el diseño de fábrica puede variar.", 161, y - 4 + 66 * 1060 / 900 + 3.5, { align: "center" });
+      y = Math.max(y2, y - 4 + 66 * 1060 / 900 + 6) + 8;
+      font(12, "bold"); color(DARK); doc.text("¿Cuál te conviene?", M, y); y += 4;
+      var cmp = [
+        ["Personalizado", ["Tu logo y tus colores", "Reseñas, redes, WiFi, carta o Yape", "Chip NFC y código QR con tu link", "Desde " + sol(uStand) + " c/u"]],
+        ["Genérico", ["Diseño estándar de reseñas de Google", "Chip NFC programado con tu link", "Sin esperar el diseño", "Desde " + sol(gen.length ? gen[gen.length - 1].p : 0) + " c/u por cantidad"]]
+      ];
+      var bw = (PW - 2 * M - 6) / 2;
+      cmp.forEach(function (c, i) {
+        var bx = M + i * (bw + 6);
+        fill(SOFT); doc.roundedRect(bx, y, bw, 37, 3, 3, "F");
+        fill(GC[i ? 3 : 0]); doc.roundedRect(bx, y, 2.2, 37, 1, 1, "F");
+        font(11, "bold"); color(DARK); doc.text(c[0], bx + 7, y + 8);
+        c[1].forEach(function (t, j) { dot(bx + 8, y + 13.9 + j * 5.6, GC[i ? 3 : 0]); font(9.2, j === 3 ? "bold" : "normal"); color(j === 3 ? DARK : INK); doc.text(t, bx + 11.5, y + 15 + j * 5.6); });
+      });
+      y += 37 + 9;
+      flow("Así funciona el pedido", ["Nos escribes por WhatsApp con tu link", "Te mostramos el diseño y la maqueta 3D (personalizado)", "Imprimimos, laminamos y programamos el chip", "Lo recibes probado y listo para usar"], y);
+      contact("PIDE EL TUYO", "¿Tienes una agencia o manejas varios negocios? Pregunta por el programa de partners.");
+      footer(2);
+    } else {
+      var pMin = pSt.length ? pSt[0].p : 0, pLow = pSt.length ? pSt[pSt.length - 1].p : 0;
+      // ===== Página 1: programa =====
+      cover("Programa de partners", "Ofrece soportes NFC a tus clientes con precio de partner",
+        "Para agencias de marketing, community managers y diseñadores que trabajan con negocios. Tú vendes; nosotros diseñamos, imprimimos, laminamos y programamos.", "resenas", "white");
+      y = head("Beneficios", "Lo que ganas como partner", 134);
+      var ben = [
+        ["Precio de partner desde " + sol(pMin), "Stand NFC personalizado a " + sol(pMin) + " c/u" + (pLow < pMin ? ", y baja con la cantidad hasta " + sol(pLow) + " c/u." : ".") + " Precio público: " + sol(uStand) + "."],
+        [gift ? "1 tarjeta de regalo cada " + gift + " stands" : "Tarjetas adicionales", gift ? "Por cada " + gift + " stands personalizados de un pedido, una tarjeta NFC adicional sin costo para tu cliente." : "Tarjeta NFC adicional sin soporte a " + sol(C.pCard) + " c/u."],
+        ["Material para vender", "Te enviamos el diseño, la maqueta 3D y un video corto del soporte para que se lo muestres a tu cliente antes de cerrar la venta."],
+        ["Tú solo entregas", "Diseño, impresión, laminado y programación del chip NFC y del QR. Lo recibes listo y probado."]
+      ];
+      y = boxes(ben, y, 27) + 4;
+      font(12, "bold"); color(DARK); doc.text("Condiciones", M, y); y += 4;
+      [
+        "Exclusividad: trabajas con nosotros como tu proveedor de soportes y tarjetas NFC.",
+        "Precios por unidad en soles. El precio baja según la cantidad de cada pedido.",
+        "Tú defines el precio para tu cliente final. Como referencia, nuestro precio público del stand personalizado es " + sol(uStand) + ".",
+        "El diseño se aprueba (por ti o por tu cliente) antes de imprimir."
+      ].forEach(function (t, i) {
+        dot(M + 1.5, y + 2.1, GC[i]);
+        y = para(t, M + 5, y, PW - 2 * M - 5, 9.6, INK, "normal", 1.38) + 2.2;
+      });
+      footer(1);
+
+      // ===== Página 2: precios =====
+      doc.addPage();
+      y = head("Precios de partner", "Tu precio por cantidad", 22);
+      var tw1 = PW - 2 * M;
+      font(11, "bold"); color(DARK); doc.text("Stand NFC personalizado", M, y + 2);
+      var sw0 = doc.getTextWidth("Stand NFC personalizado");
+      font(8.8); color(GRAY); doc.text("con tu logo o el de tu cliente · precio público " + sol(uStand) + " c/u", M + sw0 + 3, y + 2);
+      y = table(M, y + 5, [{ t: "Cantidad", w: tw1 * 0.4 }, { t: "Tu precio c/u", w: tw1 * 0.3, a: "r" }, { t: "Menos que el público", w: tw1 * 0.3, a: "r" }],
+        pSt.map(function (t, i) { return [catRange(pSt, i) + " unid.", sol(t.p), uStand > t.p ? Math.round((1 - t.p / uStand) * 100) + " %" : "-"]; }), 1) + 8;
+      font(11, "bold"); color(DARK); doc.text("Tarjeta NFC adicional (sin soporte)", M, y + 2);
+      y = table(M, y + 5, [{ t: "Cantidad", w: tw1 * 0.4 }, { t: "Tu precio c/u", w: tw1 * 0.3, a: "r" }, { t: "", w: tw1 * 0.3, a: "r" }],
+        [["Cualquier cantidad", sol(C.pCard), ""]], 1) + 8;
+      if (pGen.length) {
+        font(11, "bold"); color(DARK); doc.text("Stand genérico (diseño de fábrica, programado con el link)", M, y + 2);
+        y = table(M, y + 5, [{ t: "Cantidad", w: tw1 * 0.4 }, { t: "Tu precio c/u", w: tw1 * 0.3, a: "r" }, { t: "Precio público", w: tw1 * 0.3, a: "r" }],
+          pGen.map(function (t, i) { var pub = catAt(gen, t.min); return [catRange(pGen, i) + " unid.", sol(t.p), pub > t.p ? sol(pub) : "-"]; }), 1) + 8;
+      }
+      var ex = pSt.filter(function (t) { return t.min > 1; })[0] || pSt[0], q = ex ? Math.max(10, ex.min) : 10, pq = catAt(pSt, q);
+      fill(SOFT); doc.roundedRect(M, y, PW - 2 * M, gift ? 21 : 15, 3, 3, "F");
+      fill(GOLD); doc.roundedRect(M, y, 2.2, gift ? 21 : 15, 1, 1, "F");
+      font(10, "bold"); color(DARK);
+      doc.text("Ejemplo: " + q + " stands personalizados = " + q + " x " + sol(pq) + " = " + sol(q * pq), M + 7, y + 7.5);
+      if (gift) {
+        para("+ " + Math.floor(q / gift) + (Math.floor(q / gift) === 1 ? " tarjeta NFC de regalo" : " tarjetas NFC de regalo") + " (1 por cada " + gift + " stands del mismo pedido).", M + 7, y + 10.5, PW - 2 * M - 14, 9.2, GRAY, "normal", 1.35);
+      }
+      y += (gift ? 21 : 15) + 9;
+      flow("Cómo trabajamos", ["Nos envías el logo y el link de tu cliente", "Te mandamos el diseño, la maqueta 3D y el video", "Imprimimos, laminamos y programamos", "Te entregamos listo para tu cliente"], y);
+      contact("ÚNETE COMO PARTNER", "Escríbenos y te activamos los precios de partner desde tu primer pedido.");
+      footer(2);
+    }
+    doc.setProperties({ title: partner ? "Programa de partners · Soportes NFC" : "Catálogo de precios · Soportes y tarjetas NFC", author: C.nombre });
+    savePDF(doc, partner ? "catalogo-partners-nfc.pdf" : "catalogo-precios-nfc.pdf");
+  }
+  ["b-catcli", "b-catpar"].forEach(function (id) {
+    $(id).addEventListener("click", function () {
+      var b = $(id), t0 = b.textContent; b.textContent = "Generando…"; b.disabled = true;
+      setTimeout(function () {
+        try { catalogPDF(id === "b-catpar" ? "partner" : "cli"); } catch (err) { alert("No se pudo crear el catálogo: " + err.message); }
+        b.textContent = t0; b.disabled = false;
+      }, 30);
+    });
+  });
+
   $("b-qcopy").addEventListener("click", function () {
     var st = qState(), P = QPROD[st.id];
     var txt = "*Cotización NFC*\n" + st.q + " × " + P.name + "\n" +

@@ -13,6 +13,8 @@ App web de un solo archivo (`index.html`) para crear:
 **El producto NO es impresión directa en PVC:** es un sticker de vinil de buena calidad con laminado ("cubridor") que se pega encima de la tarjeta, el chip o el acrílico. Las maquetas y vistas previas lo muestran así (ver "Acabado del sticker").
 
 Planes de la propuesta comercial (soles): 1 stand 49 · 2 stands 88 · 3 stands 120 · 4 stands 148 + 2 tarjetas con soporte pequeño de regalo · combo stand + 2 tarjetas 78 · tarjeta adicional 18. Cartas virtuales: estándar 150 · personalizada 250.
+- **Genéricos** (soporte con diseño de fábrica de reseñas de Google, solo se programa el chip; cuestan ≈ S/ 8): 30 c/u y por cantidad 5+ 27 · 10+ 25 · 20+ 22 · 50+ 20.
+- **Partners** (agencias de marketing que trabajan en exclusiva con el usuario): stand personalizado desde 40 (10+ 37 · 25+ 35), tarjeta adicional sin soporte 20, genérico 25 (10+ 22 · 25+ 20) y 1 tarjeta de regalo cada 3 stands. Las escalas por cantidad y los genéricos de partners los propuso Claude: el usuario solo dio 40, 20, 30 y "1 de regalo cada 3".
 
 **Página web del servicio:** `servicio-nfc-pagina-web.md` tiene los textos para ofrecer el servicio en la web del usuario (parte A, para el cliente final: qué es, usos, productos, diseños, precios, pedido, guía del link de Google, preguntas frecuentes) y las indicaciones para armarla (parte B: estructura, botón de WhatsApp con mensaje, imágenes desde la app, SEO y JSON-LD, lista de control). Lo no decidido va como **[POR DEFINIR]**: marca, envío y plazos, formas de pago, garantía, horario y precio de la tarjeta digital. Si cambian precios, productos o funciones de la app, actualizar también ese archivo. No lleva costos, márgenes ni proveedores (el repo es público).
 
@@ -41,7 +43,7 @@ Enlaces:
 - No subir `guia-costos-nfc.md` (costos y márgenes del negocio): el repo es público. El usuario la guarda aparte (privado) y la copia a la carpeta del proyecto en cada equipo.
 - **Equipo nuevo:** clonar el repo y abrir la carpeta con Claude Code. Los datos del negocio (ventas, compras, clientes, adjuntos, links) y los diseños guardados viven en el navegador, no en el repo: se recuperan con Negocio → Restaurar del respaldo JSON (nunca subir ese respaldo al repo). Tras restaurar, las compras y links precargados no se duplican (`biz.seeds`).
 
-## Código (`index.html`, ~8650 líneas)
+## Código (`index.html`, ~8720 líneas)
 - JS ES5 dentro de una IIFE (`var`, `function`, sin flechas). CSS con tokens y modo oscuro.
 - Librerías por cdnjs: jsPDF 2.5.1 (`window.jspdf.jsPDF`) y qrcode-generator 1.4.4. jsQR 1.4.0 (no está en cdnjs) se carga de jsdelivr solo al subir un QR de pago (`loadJsQR`).
 - Pestañas: `#view-design` (Foto), `#view-tpl` (Plantillas), `#view-sup` (Soportes), `#view-print` (Hoja A4), `#view-biz` (Negocio) y `#view-links` (Links). `showView(v)` las cambia.
@@ -249,6 +251,12 @@ Basado en `guia-costos-nfc.md` (guía local del usuario, sin subir al repo porqu
   - **Compras precargadas** (`BIZ_SEED`, `BIZ_SEED_MATS`, `bizSeed(o)` en `loadBiz`): se agregan una sola vez con id fijo y quedan en `biz.seeds`, así que si se borran no vuelven. Si un material no está en el catálogo, se agrega. Primer lote: restock de Temu del 23 nov 2026 (tarjetas llave 24, stand blanco 10, stand negro 5, chips 18, soportes pequeños 60; S/ 172.02, con el precio de Temu tomado como precio por pack × cantidad).
   - Catálogo: "Agregar material" (`#b-madd`, `prompt()`) y × solo en los materiales propios (los de `BIZ_BASE_MATS` usan las recetas y no se quitan). Los materiales nuevos no entran en el costo de los productos.
 - CSV (`bizCSV`, con BOM, separador coma) de ventas (con nombres de archivos), inversiones, catálogo, planes y negocios; respaldo y restauración en JSON.
+- **Catálogo de precios en PDF** (`#b-cat`, debajo del cotizador; `catalogPDF(kind)`, 2 páginas A4 con jsPDF, solo Latin-1):
+  - `"cli"` (botón `#b-catcli`, para negocios): P1 portada + "Con tu marca" (stand y tarjeta con su precio, de `qBaseDefault`) + tabla de `biz.plans` con "Ahorras" frente a stand × 49 + tarjeta × 18 + "Incluye". P2 genéricos (escala `gen`, maqueta sin logo ni QR con `broFlat(..., strip)`, "Imagen referencial"), "¿Cuál te conviene?", pasos del pedido y contacto (menciona el programa de partners). No lleva precios de partners.
+  - `"partner"` (`#b-catpar`, para agencias): P1 beneficios y condiciones (exclusividad); P2 tablas de partner (stand con "% menos que el público", tarjeta sin soporte, genérico con su precio público) y un ejemplo con las tarjetas de regalo. No muestra el precio público de la tarjeta (18) porque es menor que el de partner (20).
+  - Config `biz.cfg.cat` (`catCfg()` con `CAT_DEF`; campos `CAT_F` en `#b-catf`): `gen`, `pStand`, `pGen` como texto `cantidad:precio, …` (`catTiers`, `catRange`, `catAt`), `genCost` (no sale en el PDF), `pCard`, `pGift`, `nombre`, `wa` y `web` (QR de contacto). El contacto **no** sale de Plantillas (ahí puede haber datos de un cliente).
+  - `renderCat` (desde `renderBiz`) muestra en `#b-catm` la ganancia por unidad de cada escalón (costo de `qCost` o `genCost`), el costo del regalo por stand y un aviso si la tarjeta de partners queda más cara que la del público. `sol(n)` = "S/ 49" sin decimales si es entero.
+  - El brochure y el catálogo comparten `pdfKit(doc, DARK, GC)` (fill, stroke, color, font, para, dot, num, gbar, qrPDF) y `broFlat(id, S, link, strip)`.
 
 ### Links (`#view-links`, ids `l-*`)
 - Links guardados para copiar y enviar a los negocios: `biz.links` = [{ id, titulo, url, cat, para, msg }] (va en `nfc-negocio`, así entra en el respaldo JSON).
@@ -372,6 +380,7 @@ El usuario prefiere no instalar nada: antes de recomendar un repo o herramienta,
   - Ofrecido, sin respuesta: que una venta pueda indicar stand negro o blanco (o tarjeta tipo llave), para descontar el stock y el costo correctos.
   - Planes actualizados a la propuesta comercial (49/88/120/148/78/18) y se quitó "Promo 4 stands". `loadBiz` migra una sola vez (`plansV: 2`) solo los planes que seguían con el precio anterior; si el usuario los había editado, se respetan.
 - **Posible:** ajuste de desplazamiento si la impresión sale corrida, y tamaño 50 × 25 para fotos.
+- **Catálogo de precios:** falta que el usuario confirme las escalas propuestas (genéricos y partners) y si la tarjeta de partners va a 20 (más cara que la tarjeta adicional al público, 18). Ofrecido: agregar los genéricos a `servicio-nfc-pagina-web.md` (sin los precios de partners) y que una venta indique stand genérico para su costo de S/ 8.
 - **Tarjetas digitales en Cloudflare:** ya subió el primer ZIP (Worker `gentle-union-a0c4`, nombre al azar: si lo cambia, cambia la URL, hacerlo antes de grabar chips). Falta que corrija la dirección del sitio y su nombre y correo en Plantillas, vuelva a subir el ZIP y pruebe el botón "Guardar contacto" (.vcf con foto) en Android y en iPhone, el fondo claro y decidir si compra un dominio propio antes de grabar chips. Su tarjeta personal sigue en GitHub Pages (`perfil/`).
 - **Sistema de marcaciones NFC:** solo está planificado, falta que el usuario decida:
   1. lector (tablet Android, PC con lector USB o celular);
