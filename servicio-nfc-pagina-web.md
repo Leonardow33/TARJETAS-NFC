@@ -125,7 +125,7 @@ No necesita batería, no se descarga y no requiere internet en el soporte: el ch
 
 **Pedidos grandes de soportes personalizados** (cadenas, franquicias, eventos): desde 10 unidades S/ 36 c/u · desde 20 S/ 35 · desde 50 S/ 33 · desde 100 S/ 31.
 
-**Soportes genéricos** (diseño de fábrica para reseñas de Google, sin tu logo; solo se programa el chip NFC con tu link): S/ 30 c/u · desde 5 S/ 27 · desde 10 S/ 25 · desde 20 S/ 22 · desde 50 S/ 20.
+**Soportes genéricos** (diseño de fábrica para reseñas de Google, sin tu logo; solo se programa el chip NFC con tu link): S/ 32 c/u · desde 5 S/ 29 · desde 10 S/ 27 · desde 20 S/ 24 · desde 50 S/ 22.
 
 **¿Tienes una agencia de marketing o manejas varios negocios?** Pregunta por nuestro programa de partners. (No publicar aquí los precios de partners: van solo en su catálogo en PDF.)
 
