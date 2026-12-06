@@ -259,7 +259,7 @@ Basado en `guia-costos-nfc.md` (guía local del usuario, sin subir al repo porqu
 
 ### Tarjetas digitales de clientes (Negocio → `#b-site`, ventana `#dc`)
 - Para vender tarjetas digitales como `perfil/`, alojadas en **Cloudflare Pages** (plan gratis). La guía paso a paso, los costos y el dominio propio están en `details.howto` dentro de `#b-site`.
-- Datos: `c.card` en cada negocio (`biz.clientes`): on, slug, titulo, sub, desc, wa, tel, wamsg, email, web, resenas, menu, ig, fb, tt, li, dir, maps, horario, accent, theme (dark/light), logobg y logo (bool). `dcDefaults(c)` lo llena con los datos del negocio.
+- Datos: `c.card` en cada negocio (`biz.clientes`): on, slug, titulo, sub, desc, wa, tel, wamsg, email, web, resenas, menu, ig, fb, tt, li, dir, maps, horario, accent, theme (dark / light = gris suave / white = blanco puro, sin el brillo de color de fondo), logobg y logo (bool). `dcDefaults(c)` lo llena con los datos del negocio.
   - Logo: PNG de hasta 320 px en IndexedDB con id `cardlogo-<id>` (mismo store que los adjuntos, así entra en el respaldo); en memoria `dcLogoURL`. Se sube pasando por `openImgEditor` (`#ie` tiene z-index 70 y `#fn` 80, encima de `#dc`).
 - `biz.cfg.siteBase` (`#b-sitebase`) = dirección del sitio. `dcURL(card)` = base + "/" + slug + "/". `slugify`, `dcSlugUnique` (no repite ni usa "404").
   - `siteBaseFix(v)` deja solo el dominio (agrega https y quita la ruta: el usuario había pegado `…/perfil/chicharroneria-cesar` y el link salía con el slug dos veces); `siteBase()` usa el valor corregido. Una dirección de github.io se rechaza al escribirla (`alert`) y, si ya estaba guardada, `siteBaseWarn` muestra el aviso en rojo en `#b-sitesum` y en la ventana.
