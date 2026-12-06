@@ -1636,20 +1636,23 @@
     <div class="group" style="margin-top:14px" id="b-site">
       <div class="glabel">Tarjetas digitales de tus clientes (sitio web)</div>
       <div class="opts">
-        <div class="field"><label for="b-sitebase">Dirección de tu sitio</label><input type="url" id="b-sitebase" maxlength="200" placeholder="https://mis-tarjetas.pages.dev"></div>
+        <div class="field"><label for="b-sitebase">Dirección de tu sitio</label><input type="url" id="b-sitebase" maxlength="200" placeholder="https://mi-proyecto.workers.dev"></div>
         <div class="field"><span class="flabel">Publicar o actualizar</span><button class="btn primary" id="b-sitezip">Descargar sitio completo (ZIP)</button></div>
       </div>
+      <p class="note" style="margin-top:6px">Aquí va <b>solo</b> la dirección de tu proyecto de Cloudflare, sin nada después (termina en <code>.workers.dev</code>, <code>.pages.dev</code> o tu dominio). El link de cada tarjeta se arma solo: <code>dirección/nombre-del-negocio/</code>.</p>
       <p class="note" id="b-sitesum" style="margin-top:8px"></p>
       <div class="tscroll"><table class="btable" id="b-sitetbl"></table></div>
       <details class="howto">
-        <summary>Cómo publicarlo en Cloudflare Pages (gratis), paso a paso</summary>
+        <summary>Cómo publicarlo en Cloudflare (gratis), paso a paso</summary>
         <ol>
           <li>Crea una cuenta gratis en <b>dash.cloudflare.com</b> (correo y contraseña; no pide tarjeta).</li>
           <li>En el menú entra a <b>Workers y Pages</b> → <b>Crear</b> → pestaña <b>Pages</b> → <b>Subir recursos</b> (en inglés: <i>Upload assets</i>).</li>
           <li>Ponle nombre al proyecto, por ejemplo <code>tarjetas-nfc</code>: tu sitio será <code>https://tarjetas-nfc.pages.dev</code>. Ese nombre no se cambia después, elige bien.</li>
+          <li>Si Cloudflare te lo creó como <b>Worker</b> (dirección <code>https://nombre.tu-cuenta.workers.dev</code>) también sirve igual: usa esa dirección.</li>
           <li>Aquí, toca <b>Descargar sitio completo (ZIP)</b>, arrastra ese ZIP a Cloudflare y toca <b>Implementar sitio</b> (<i>Deploy site</i>). En unos segundos queda en línea.</li>
           <li>Copia la dirección del sitio en <b>Dirección de tu sitio</b> (arriba): así sale el link correcto de cada tarjeta.</li>
-          <li>Para agregar o cambiar tarjetas: descarga otra vez el ZIP y en tu proyecto toca <b>Crear nueva implementación</b> (<i>Create deployment</i>) y súbelo. <b>Sube siempre el sitio completo</b>: lo que no esté en el ZIP desaparece del sitio.</li>
+          <li>Marcar <b>Incluir en el sitio</b> en una tarjeta no la sube sola: solo la mete en el ZIP. Para agregar o cambiar tarjetas, descarga otra vez el ZIP y súbelo <b>al mismo proyecto</b> (Pages: <b>Crear nueva implementación</b> / <i>Create deployment</i>; Worker: vuelve a subir los archivos en su implementación). <b>Sube siempre el sitio completo</b>: lo que no esté en el ZIP desaparece del sitio.</li>
+          <li>La dirección <code>/</code> sola es la portada (sale con tu nombre, WhatsApp y correo de la pestaña Plantillas). Cada tarjeta está en <code>/nombre-del-negocio/</code>.</li>
           <li>Graba en el chip o el QR el link de la tarjeta (sale en la tabla) y pruébalo con tu celular antes de entregarlo.</li>
         </ol>
       </details>
@@ -1837,7 +1840,8 @@
     </div>
     <div class="dc-body">
       <div>
-        <label class="check"><input type="checkbox" id="dc-on"> Publicar esta tarjeta en el sitio</label>
+        <label class="check"><input type="checkbox" id="dc-on"> Incluir esta tarjeta en el sitio (ZIP)</label>
+        <p class="note" style="margin-top:4px">Para que salga en internet: <b>Descargar sitio (ZIP)</b> y súbelo a tu proyecto de Cloudflare.</p>
         <div class="field">
           <label for="dc-slug">Dirección de la tarjeta</label>
           <div class="dc-slug"><span id="dc-base"></span><input type="text" id="dc-slug" maxlength="50" autocomplete="off" spellcheck="false"><span>/</span></div>
@@ -1848,6 +1852,8 @@
           <button class="btn" id="dc-sup">Usar en Soportes (QR)</button>
           <button class="btn" id="dc-sale">Guardar en su última venta</button>
           <button class="btn" id="dc-open">Abrir vista previa</button>
+          <button class="btn primary" id="dc-zip">Descargar sitio (ZIP)</button>
+          <button class="btn" id="dc-live">Ver publicada</button>
         </div>
         <div class="field">
           <span class="flabel">Logo</span>
@@ -8228,7 +8234,22 @@
   }
   function dcSlugFree(slug, cid) { return slug !== "404" && !biz.clientes.some(function (c) { return c.id !== cid && c.card && c.card.slug === slug; }); }
   function dcSlugUnique(base, cid) { var sl = base, i = 2; while (!dcSlugFree(sl, cid)) sl = base + "-" + i++; return sl; }
-  function siteBase() { var b = String(biz.cfg.siteBase || "").trim().replace(/\/+$/, ""); return b ? qrURL(b) : ""; }
+  // Dirección del sitio: solo el dominio (sin ruta). r.gh = es de GitHub Pages; r.cut = ruta que sobraba al final
+  function siteBaseFix(v) {
+    v = String(v || "").trim().replace(/\s+/g, "");
+    if (!v) return { v: "" };
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    var u; try { u = new URL(v); } catch (e) { return { v: v.replace(/\/+$/, "") }; }
+    if (/(^|\.)github\.io$/i.test(u.hostname)) return { v: v.replace(/\/+$/, ""), gh: true };
+    return { v: u.protocol + "//" + u.host, cut: u.pathname.replace(/\/+$/, "") };
+  }
+  function siteBase() { return siteBaseFix(biz.cfg.siteBase).v; }
+  function siteBaseWarn() {
+    var raw = String(biz.cfg.siteBase || "").trim(), r = siteBaseFix(raw); if (!raw) return "";
+    if (r.gh) return "⚠ La dirección de tu sitio es de GitHub Pages (" + bizEsc(raw) + "). Pon la de tu proyecto de Cloudflare, por ejemplo https://mi-proyecto.workers.dev.";
+    if (r.cut) return "⚠ La dirección de tu sitio lleva “" + bizEsc(r.cut) + "” al final: se usa solo " + bizEsc(r.v) + ".";
+    return "";
+  }
   function dcURL(card) { var b = siteBase(); return b && card && card.slug ? b + "/" + card.slug + "/" : ""; }
   function dcDefaults(c) {
     return { on: true, slug: dcSlugUnique(slugify(c.nombre), c.id), titulo: c.nombre, sub: "", desc: "", wa: c.tel || "", tel: c.tel || "",
@@ -8273,7 +8294,7 @@
     if (d.li) btn(dcHandle(d.li, "https://www.linkedin.com/in/"), "li", "i-li", "LinkedIn", "Perfil", true);
     if (d.menu) btn(qrURL(d.menu), "menu", "i-mn", "Menú", "Ver la carta", true);
     if (d.web) btn(qrURL(d.web), "web", "i-web", "Página web", String(d.web).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), true);
-    if (d.email) btn("mailto:" + String(d.email).trim(), "mail", "i-ml", "Correo", String(d.email).trim(), false);
+    if (dcMail(d.email)) btn("mailto:" + dcMail(d.email), "mail", "i-ml", "Correo", dcMail(d.email), false);
     var maps = d.maps ? qrURL(d.maps) : d.dir ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.dir) : "";
     if (maps) btn(maps, "map", "i-mp", "Cómo llegar", "Ver en el mapa", true);
     var half = B.filter(function (b) { return !b.wide; });
@@ -8330,7 +8351,7 @@
     var wa = dcPhone(d.wa), tel = dcPhone(d.tel);
     if (wa) Lv.push("TEL;TYPE=CELL:" + wa);
     if (tel && tel !== wa) Lv.push("TEL;TYPE=WORK,VOICE:" + tel);
-    if (d.email) Lv.push("EMAIL;TYPE=INTERNET:" + String(d.email).trim());
+    if (dcMail(d.email)) Lv.push("EMAIL;TYPE=INTERNET:" + dcMail(d.email));
     if (url) Lv.push("URL:" + url); else if (d.web) Lv.push("URL:" + qrURL(d.web));
     if (d.dir) Lv.push("ADR;TYPE=WORK:;;" + vcEsc(d.dir) + ";;;;");
     if (d.horario) Lv.push("NOTE:" + vcEsc("Horario: " + d.horario));
@@ -8394,12 +8415,14 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
     return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
   }
-  function dcFoot() { return tpl.name ? 'Tarjeta digital NFC · <a href="/">' + dcEsc(tpl.name) + "</a>" : "Tarjeta digital NFC"; }
+  function dcMail(v) { v = String(v || "").trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : ""; }
+  function dcMyName() { var n = String(tpl.name || "").trim(); return /[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(n) ? n : ""; }
+  function dcFoot() { var n = dcMyName(); return n ? 'Tarjeta digital NFC · <a href="/">' + dcEsc(n) + "</a>" : "Tarjeta digital NFC"; }
   function dcSiteCards() { return biz.clientes.filter(function (c) { return c.card && c.card.on && c.card.slug; }); }
   // Sitio completo: portada (tus datos), 404 y una carpeta por tarjeta con index.html y contacto.vcf
   function dcBuildSite(done) {
     var list = dcSiteCards(), files = [], i = 0;
-    var home = { titulo: "Tarjetas digitales NFC", sub: tpl.name ? "por " + tpl.name : "", desc: "Tarjetas, stands y chips NFC para negocios: tus clientes te escriben, te guardan y te dejan reseñas con solo acercar el celular.",
+    var home = { titulo: "Tarjetas digitales NFC", sub: dcMyName() ? "por " + dcMyName() : "", desc: "Tarjetas, stands y chips NFC para negocios: tus clientes te escriben, te guardan y te dejan reseñas con solo acercar el celular.",
       wa: tpl.phone, wamsg: "Hola, vi su página y quiero una tarjeta digital para mi negocio", email: tpl.email, theme: "dark", accent: "#d9b45b" };
     files.push({ name: "index.html", data: dcHTML(home, {}) });
     files.push({ name: "404.html", data: dcHTML({ titulo: "Tarjeta no encontrada", desc: "Revisa el link o pide uno nuevo a quien te lo dio.", theme: "dark", accent: "#d9b45b" }, { foot: dcFoot() }) });
@@ -8422,13 +8445,22 @@
     $("b-sitesum").innerHTML = list.length
       ? on + (on === 1 ? " tarjeta publicada" : " tarjetas publicadas") + (list.length > on ? " y " + (list.length - on) + " sin publicar" : "") + "." + (siteBase() ? "" : ' <b>Pon la dirección de tu sitio</b> para ver el link de cada tarjeta.')
       : 'Aún no hay tarjetas digitales. Créalas desde <b>Historial de negocios</b> → <b>Crear tarjeta digital</b>.';
+    if (siteBaseWarn()) $("b-sitesum").innerHTML = '<b class="neg">' + siteBaseWarn() + "</b> " + $("b-sitesum").innerHTML;
     $("b-sitetbl").innerHTML = list.length ? "<thead><tr><th>Negocio</th><th>Link</th><th>Estado</th><th></th></tr></thead><tbody>" + list.map(function (c) {
       var u = dcURL(c.card);
       return "<tr><td>" + bizEsc(c.card.titulo || c.nombre) + "</td><td>" + (u ? '<a href="' + bizEsc(u) + '" target="_blank" rel="noopener">' + bizEsc(u.replace(/^https?:\/\//, "")) + "</a>" : '<span class="note">/' + bizEsc(c.card.slug) + "/</span>") +
         "</td><td>" + (c.card.on ? "Publicada" : '<span class="note">Sin publicar</span>') + '</td><td><button class="bclip" data-dce="' + bizEsc(c.id) + '">Editar</button></td></tr>';
     }).join("") + "</tbody>" : "";
   }
-  $("b-sitebase").addEventListener("change", function () { biz.cfg.siteBase = $("b-sitebase").value.trim(); saveBiz(); renderSite(); });
+  $("b-sitebase").addEventListener("change", function () {
+    var r = siteBaseFix($("b-sitebase").value);
+    if (r.gh) {
+      alert("Esa dirección es de GitHub Pages (donde está la app y tu tarjeta personal), no de tus clientes.\n\nAquí va la dirección de tu proyecto de Cloudflare, por ejemplo:\nhttps://mi-proyecto.workers.dev");
+      $("b-sitebase").value = biz.cfg.siteBase || ""; return;
+    }
+    biz.cfg.siteBase = r.v; saveBiz(); renderSite(); if (dcCli) dcSync();
+    if (r.cut) alert("Quité “" + r.cut + "” del final: aquí va solo la dirección del sitio (" + r.v + ").\n\nEl link de cada tarjeta se arma solo: " + r.v + "/nombre-del-negocio/");
+  });
   $("b-sitetbl").addEventListener("click", function (e) { var b = e.target.closest("[data-dce]"); if (b) dcOpen(b.dataset.dce); });
   $("b-sitezip").addEventListener("click", function () {
     if (!dcSiteCards().length) { alert("Aún no hay tarjetas publicadas. Créalas desde Historial de negocios → Crear tarjeta digital."); return; }
@@ -8468,7 +8500,7 @@
     var d = dcCard(); if (!d) return;
     var b = siteBase(), u = dcURL(d);
     $("dc-base").textContent = (b ? b.replace(/^https?:\/\//, "") : "tu-sitio") + "/";
-    $("dc-url").innerHTML = u ? "Link para el chip o el QR: <b>" + bizEsc(u) + "</b>" + (d.on ? "" : " (sin publicar: no se incluye en el ZIP)") : "Pon la <b>Dirección de tu sitio</b> en Negocio → Tarjetas digitales para ver el link completo.";
+    $("dc-url").innerHTML = (siteBaseWarn() ? '<b class="neg">' + siteBaseWarn() + "</b><br>" : "") + (u ? "Link para el chip o el QR: <b>" + bizEsc(u) + "</b>" + (d.on ? "" : " (no marcada: no va en el ZIP)") : "Pon la <b>Dirección de tu sitio</b> en Negocio → Tarjetas digitales para ver el link completo.");
     $("dc-logolabel").textContent = d.logo ? "Cambiar logo" : "Subir logo";
     $("dc-logodel").classList.toggle("hidden", !d.logo);
   }
@@ -8539,6 +8571,16 @@
     if (!v) { alert("Este negocio aún no tiene ventas registradas."); return; }
     v.links = linkList((v.links || []).concat([u])); saveBiz();
     $("dc-sale").textContent = "Guardado en la venta del " + fechaLabel(v.fecha) + " ✓";
+  });
+  $("dc-zip").addEventListener("click", function () {
+    var d = dcCard(); if (!d) return;
+    if (!d.on) { d.on = true; $("dc-on").checked = true; saveBiz(); dcSync(); }
+    $("b-sitezip").click();
+  });
+  $("dc-live").addEventListener("click", function () {
+    var u = dcURL(dcCard());
+    if (!u) { alert("Primero pon la dirección de tu sitio (Negocio → Tarjetas digitales)."); return; }
+    if (!window.open(u, "_blank")) alert("El navegador bloqueó la ventana nueva. El link es:\n" + u);
   });
   $("dc-open").addEventListener("click", function () {
     var c = dcCli; if (!c) return;
