@@ -7766,7 +7766,7 @@
     biz.cfg.qtiers = BIZ_QTIERS.map(function (t) { return { min: t.min, desc: t.desc }; }); saveBiz(); renderQuote();
   });
   // ---- Catálogo de precios en PDF: para negocios (público) y para agencias (partners) ----
-  var CAT_DEF = { gen: "1:30, 5:27, 10:25, 20:22, 50:20", genCost: 8, pStand: "1:40, 3:35, 10:33, 25:31, 50:29, 100:27", pCard: 16, pCardSolo: 20, cardSolo: 25, pGen: "1:24, 10:21, 20:19, 50:17", pGift: 3,
+  var CAT_DEF = { gen: "1:30, 5:27, 10:25, 20:22, 50:20", genCost: 8, pStand: "1:40, 5:35, 10:33, 20:31, 50:29", pCard: 16, pCardSolo: 20, cardSolo: 25, pGen: "1:24, 5:22, 10:20, 20:19, 50:17", pGift: 3,
     cardAll: 25, cardAllSolo: 30, pCardAllSolo: 25,
     nombre: "Doriant Cardenas", wa: "+51 910 236 424", web: "https://leonardow33.github.io/TARJETAS-NFC/perfil/" };
   var CAT_F = [
@@ -7823,13 +7823,21 @@
       }).join(" · ") : '<span class="neg">escala vacía o mal escrita</span>') + "</li>";
     }
     var cS = qCost("stand").total, cT = qCost("tarjeta").total, cG = num(C.genCost), gift = Math.max(0, num(C.pGift));
+    var clash = [], pS = catTiers(C.pStand), pG = catTiers(C.pGen), gP = catTiers(C.gen);
+    for (var q = 1; q <= 120; q++) {
+      var t = qTierFor(q), pub = qPrice("stand", t ? t.desc : 0), pp = catAt(pS, q);
+      if (pS.length && pp >= pub && (!clash.length || clash[clash.length - 1].k !== "s" + pp + "-" + pub)) clash.push({ k: "s" + pp + "-" + pub, t: q + " stands: partner " + sol(pp) + " y negocios " + sol(pub) + " c/u" });
+      var gp = catAt(pG, q), gb = catAt(gP, q);
+      if (pG.length && gP.length && gp >= gb && (!clash.length || clash[clash.length - 1].k !== "g" + gp + "-" + gb)) clash.push({ k: "g" + gp + "-" + gb, t: q + " genéricos: partner " + sol(gp) + " y negocios " + sol(gb) + " c/u" });
+    }
     $("b-catm").innerHTML = line("Genérico, público", catTiers(C.gen), cG) + line("Genérico, partner", catTiers(C.pGen), cG) +
       line("Stand personalizado, partner", catTiers(C.pStand), cS) +
       line("Tarjeta 1 link, negocios (sola / con stand)", [{ min: 1, p: num(C.cardSolo) }, { min: 2, p: qBaseDefault("tarjeta") }], cT).replace("1 → ", "sola → ").replace("2 o más → ", "con stand → ") +
       line("Tarjeta 1 link, partner (sola / con stand)", [{ min: 1, p: num(C.pCardSolo) }, { min: 2, p: num(C.pCard) }], cT).replace("1 → ", "sola → ").replace("2 o más → ", "con stand → ") +
       line("Todos los links (con stand / sola negocios / sola partner)", [{ min: 1, p: num(C.cardAll) }, { min: 2, p: num(C.cardAllSolo) }, { min: 3, p: num(C.pCardAllSolo) }], cT).replace("1 → ", "con stand → ").replace("2 → ", "sola negocios → ").replace("3 o más → ", "sola partner → ") +
       (gift ? "<li><b>Regalo de partners</b>: 1 tarjeta cada " + gift + " stands te cuesta unos " + money(cT / gift) + " por stand.</li>" : "") +
-      (num(C.pCard) > qBaseDefault("tarjeta") || num(C.pCardSolo) > num(C.cardSolo) ? '<li><span class="neg">Ojo:</span> una tarjeta para partners está más cara que la del público.</li>' : "");
+      (num(C.pCard) > qBaseDefault("tarjeta") || num(C.pCardSolo) > num(C.cardSolo) ? '<li><span class="neg">Ojo:</span> una tarjeta para partners está más cara que la del público.</li>' : "") +
+      (clash.length ? '<li><span class="neg">Ojo, el partner paga igual o más que un negocio en:</span> ' + clash.map(function (c) { return c.t; }).join(" · ") + " (negocios = planes y escala del cotizador).</li>" : "");
   }
   $("b-catf").addEventListener("input", function (ev) {
     var el = ev.target.closest("[data-ck]"); if (!el) return;
