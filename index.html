@@ -8000,7 +8000,7 @@
     var link = String(C.web || "").trim(); if (link && !/^https?:/i.test(link)) link = "https://" + link;
     var MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     var hoy = new Date(), fecha = MES[hoy.getMonth()] + " " + hoy.getFullYear();
-    var partner = kind === "partner", pages = 2;
+    var partner = kind === "partner", pages = partner ? 3 : 2, GREEN = "#1e8e3e";
     function footer(pg) {
       stroke("#e2e4ea"); doc.setLineWidth(0.3); doc.line(M, PH - 14, PW - M, PH - 14);
       font(8.5); color(GRAY);
@@ -8031,10 +8031,10 @@
       return y + 18;
     }
     // tabla: cols [{t, w, a}], filas de textos; la columna con hl va en negrita
-    function table(x, y, cols, rows, hl, mark) {
+    function table(x, y, cols, rows, hl, mark, hc) {
       var w = cols.reduce(function (a, c) { return a + c.w; }, 0), rh = 7.4;
-      fill(DARK); doc.roundedRect(x, y, w, rh, 1.5, 1.5, "F"); doc.rect(x, y + rh / 2, w, rh / 2, "F");
-      var cx = x; font(8.8, "bold"); color("#ffffff");
+      fill(hc ? hc[0] : DARK); doc.roundedRect(x, y, w, rh, 1.5, 1.5, "F"); doc.rect(x, y + rh / 2, w, rh / 2, "F");
+      var cx = x; font(8.8, "bold"); color(hc ? hc[1] : "#ffffff");
       cols.forEach(function (c) { doc.text(c.t, c.a === "r" ? cx + c.w - 3 : cx + 3, y + 5, { align: c.a === "r" ? "right" : "left" }); cx += c.w; });
       rows.forEach(function (r, i) {
         var yy = y + rh * (i + 1);
@@ -8042,7 +8042,7 @@
         if (i === mark) { fill(GOLD); doc.rect(x, yy, 1.2, rh, "F"); }
         cx = x;
         cols.forEach(function (c, j) {
-          font(j === hl ? 10 : 9.2, j === hl ? "bold" : "normal"); color(j === hl ? DARK : INK);
+          font(j === hl || c.col ? 10 : 9.2, j === hl || c.col ? "bold" : "normal"); color(c.col || (j === hl ? DARK : INK));
           doc.text(String(r[j] == null ? "" : r[j]), c.a === "r" ? cx + c.w - 3 : cx + 3, yy + 5.1, { align: c.a === "r" ? "right" : "left" });
           cx += c.w;
         });
@@ -8219,27 +8219,38 @@
       y = head("Precios de partner", "Tu precio por cantidad", 22);
       var tw1 = PW - 2 * M, gPub = gen.length ? gen[0].p : 0;
       function gain(pub, pr) { return pub > pr ? sol(pub - pr) : "-"; }
-      function ptable(title, sub, L, pub, unitLbl, wT) {
-        var T = wT || tw1, nar = T < tw1 - 1;
-        font(11, "bold"); color(DARK); doc.text(title, M, y + 2);
-        var sw = doc.getTextWidth(title); font(8.8); color(GRAY); doc.text(sub, M + sw + 3, y + 2);
-        y = table(M, y + 5, [{ t: "Cantidad", w: T * 0.32 }, { t: "Tu precio c/u", w: T * 0.3, a: "r" }, { t: pub ? (nar ? "Ganas (a " + sol(pub) + ")" : "Ganas por " + unitLbl + " (vendido a " + sol(pub) + ")") : "", w: T * 0.38, a: "r" }],
-          L.map(function (t, i) { return [L.length === 1 && t.min === 1 ? "Cualquier cantidad" : catRange(L, i) + " unid.", sol(t.p), pub ? gain(pub, t.p) : ""]; }), 1) + 7;
+      function secTitle(title, sub, hot) {
+        if (hot) {
+          font(13.5, "bold"); color(DARK); doc.text(title, M, y + 2.5);
+          var w0 = doc.getTextWidth(title), pl = "PERSONALIZADO"; font(6.8, "bold"); var pw = doc.getTextWidth(pl) + 6;
+          fill(GOLD); doc.roundedRect(M + w0 + 3, y - 1.6, pw, 5, 2.5, 2.5, "F");
+          color(DARK); doc.text(pl, M + w0 + 3 + pw / 2, y + 2, { align: "center" });
+          font(8.8); color(GRAY); doc.text(sub, M + w0 + pw + 6, y + 2.3);
+        } else {
+          font(10.5, "bold"); color(GRAY); doc.text(title, M, y + 2);
+          var sw = doc.getTextWidth(title); font(8.5); color("#8b909c"); doc.text(sub, M + sw + 3, y + 2);
+        }
       }
-      ptable("Stand NFC personalizado", "con tu logo o el de tu cliente", pSt, uStand, "stand");
-      font(11, "bold"); color(DARK); doc.text("Tarjeta NFC", M, y + 2);
-      var sw1 = doc.getTextWidth("Tarjeta NFC"); font(8.8); color(GRAY); doc.text("sin soporte · el precio baja si va junto a cualquier stand del pedido", M + sw1 + 3, y + 2);
+      var HOT = [GOLD, DARK], COLD = ["#8b909c", "#ffffff"];
+      function ptable(title, sub, L, pub, unitLbl, wT, hot) {
+        var T = wT || tw1, nar = T < tw1 - 1;
+        secTitle(title, sub, hot);
+        y = table(M, y + 5, [{ t: "Cantidad", w: T * 0.32 }, { t: "Tu precio c/u", w: T * 0.3, a: "r" }, { t: pub ? (nar ? "Ganas (a " + sol(pub) + ")" : "Ganas por " + unitLbl + " (vendido a " + sol(pub) + ")") : "", w: T * 0.38, a: "r" }],
+          L.map(function (t, i) { return [L.length === 1 && t.min === 1 ? "Cualquier cantidad" : catRange(L, i) + " unid.", sol(t.p), pub ? gain(pub, t.p) : ""]; }), 1, -1, hot ? HOT : COLD) + 7;
+      }
+      ptable("Stand NFC", "con el logo y los colores de tu cliente", pSt, uStand, "stand", 0, true);
+      secTitle("Tarjeta NFC", "sin soporte · más barata junto a cualquier stand", true);
       y = table(M, y + 5, [{ t: "Tarjeta", w: tw1 * 0.44 }, { t: "Sola", w: tw1 * 0.22, a: "r" }, { t: "Junto a un stand", w: tw1 * 0.34, a: "r" }], [
         ["Con 1 link (red social, WhatsApp Business o web)", sol(C.pCardSolo) + " c/u", sol(C.pCard) + " c/u"],
         ["Con todos los links (tarjeta digital)", sol(C.pCardAllSolo) + " c/u", sol(C.cardAll) + " c/u"]
-      ], 2) + 7;
+      ], 2, -1, HOT) + 7;
       var gBot = 0;
       if (pGen.length) {
         var gy0 = y, gw = 50, gh = gw * 1060 / 900;
         doc.addImage(genShot(link).toDataURL("image/jpeg", 0.9), "JPEG", PW - M - gw, gy0 + 4, gw, gh);
         font(7); color(GRAY); doc.text("Modelos genéricos de referencia", PW - M - gw / 2, gy0 + 4 + gh + 3, { align: "center" });
         gBot = gy0 + 4 + gh + 5;
-        ptable("Stand genérico", "diseño de fábrica, programado con el link", pGen, gPub, "stand", tw1 - gw - 6);
+        ptable("Stand genérico", "diseño de fábrica, solo se programa el link", pGen, gPub, "stand", tw1 - gw - 6, false);
       }
       font(8); color(GRAY); doc.text(doc.splitTextToSize("Ganancia de referencia si lo vendes a nuestro precio público por unidad. Tú decides tu precio.", pGen.length ? tw1 - 56 : tw1), M, y - 3);
       y = Math.max(y + 5, gBot + 3);
@@ -8254,6 +8265,78 @@
       y += (gift ? 21 : 15) + 9;
       contact("ÚNETE COMO PARTNER", "Escríbenos y te activamos los precios de partner desde tu primer pedido.");
       footer(2);
+
+      // ===== Página 3: comparativa negocios vs. partner =====
+      doc.addPage();
+      fill(DARK); doc.rect(0, 0, PW, 52, "F");
+      font(8.5, "bold"); color(GOLD); doc.text("COMPARATIVA DE PRECIOS", M, 16, { charSpace: 0.6 });
+      y = para("Lo que paga un negocio y lo que pagas tú", M, 21, PW - 2 * M, 21, "#ffffff", "bold", 1.12);
+      gbar(M, y + 2.5, 36, 1.4);
+      para("Mismo producto, mismo acabado y la misma calidad. Tú compras a precio de partner y decides cuánto ganas.", M, y + 7, PW - 2 * M, 10, "#c9ccd4", "normal", 1.4);
+      function pubAt(q) { var t = qTierFor(q); return qPrice("stand", t ? t.desc : 0); }
+      var bestPct = 0; pSt.forEach(function (t) { bestPct = Math.max(bestPct, Math.round((1 - t.p / uStand) * 100)); });
+      var q10 = 10, g10 = q10 * (uStand - catAt(pSt, q10));
+      var tiles = [
+        [sol(uStand - pLow), "de ganancia por stand, vendiéndolo a " + sol(uStand), DARK, GOLD, "#c9ccd4"],
+        [bestPct + " %", "menos que el precio para negocios", GREEN, "#ffffff", "#e6f4ea"],
+        [sol(g10), "ganas con " + q10 + " stands vendidos a " + sol(uStand) + " c/u", GOLD, DARK, "#3b3420"]
+      ];
+      var tw3 = (PW - 2 * M - 10) / 3;
+      tiles.forEach(function (t, i) {
+        var tx = M + i * (tw3 + 5), ty = 59;
+        fill(t[2]); doc.roundedRect(tx, ty, tw3, 29, 3, 3, "F");
+        font(24, "bold"); color(t[3]); doc.text(t[0], tx + 6, ty + 13.5);
+        para(t[1], tx + 6, ty + 17.5, tw3 - 11, 8.6, t[4], "normal", 1.3);
+      });
+
+      // gráfico: stand personalizado, precio por unidad según la cantidad
+      y = 99;
+      font(12.5, "bold"); color(DARK); doc.text("Stand NFC personalizado: precio por unidad", M, y);
+      var lgx = M; y += 5.5;
+      [["#c3c7d0", "Negocio"], [GOLD, "Tú (partner)"], [GREEN, "Ahorras"]].forEach(function (l) {
+        fill(l[0]); doc.roundedRect(lgx, y - 2.6, 3.2, 3.2, 0.6, 0.6, "F");
+        font(8.5); color(GRAY); doc.text(l[1], lgx + 4.6, y); lgx += 4.6 + doc.getTextWidth(l[1]) + 7;
+      });
+      y += 4;
+      var qs = pSt.map(function (t) { return t.min; }).filter(function (q) { return q <= 100; });
+      var lw3 = 22, gw3 = 30, BW = PW - 2 * M - lw3 - gw3, k3 = BW / Math.max(uStand, 1);
+      qs.forEach(function (q) {
+        var pub = pubAt(q), pp = catAt(pSt, q), y0 = y;
+        font(10, "bold"); color(DARK); doc.text(q === 1 ? "1 stand" : q + " stands", M, y0 + 6);
+        fill("#c3c7d0"); doc.roundedRect(M + lw3, y0, pub * k3, 5, 1.2, 1.2, "F");
+        font(8.5, "bold"); color(DARK); doc.text(sol(pub), M + lw3 + pub * k3 - 2, y0 + 3.6, { align: "right" });
+        fill(GOLD); doc.roundedRect(M + lw3, y0 + 6, pp * k3, 5, 1.2, 1.2, "F");
+        color(DARK); doc.text(sol(pp), M + lw3 + pp * k3 - 2, y0 + 9.6, { align: "right" });
+        var dif = pub - pp, gx = PW - M;
+        font(11.5, "bold"); color(dif > 0 ? GREEN : GRAY); doc.text(dif > 0 ? "-" + Math.round(dif / pub * 100) + " %" : "-", gx, y0 + 5.5, { align: "right" });
+        font(8); color(GRAY); doc.text(dif > 0 ? sol(dif) + " menos c/u" : "", gx, y0 + 10, { align: "right" });
+        y += 13;
+      });
+      y += 1; font(7.8); color(GRAY);
+      doc.text("Negocio: nuestro precio vigente para esa cantidad (planes y precios por cantidad; el plan de 4 stands incluye 2 tarjetas de regalo).", M, y);
+      y += 8;
+
+      // genéricos y tarjetas
+      font(12.5, "bold"); color(DARK); doc.text("Genéricos y tarjetas NFC", M, y); y += 3;
+      var tw4 = PW - 2 * M, rows3 = [];
+      var gl = pGen.length ? [pGen[0], pGen[Math.floor(pGen.length / 2)], pGen[pGen.length - 1]] : [];
+      gl.forEach(function (t, i) { if (i && t === gl[i - 1]) return; var pub = catAt(gen, t.min); rows3.push(["Stand genérico, " + catRange(pGen, pGen.indexOf(t)) + " unid.", sol(pub), sol(t.p), pub > t.p ? sol(pub - t.p) : "-"]); });
+      [["Tarjeta 1 link, sola", uSolo, num(C.pCardSolo)], ["Tarjeta 1 link, junto a un stand", uCard, num(C.pCard)],
+       ["Tarjeta con todos los links, sola", num(C.cardAllSolo), num(C.pCardAllSolo)], ["Tarjeta con todos los links, junto a un stand", num(C.cardAll), num(C.cardAll)]].forEach(function (r) {
+        rows3.push([r[0], sol(r[1]), sol(r[2]), r[1] > r[2] ? sol(r[1] - r[2]) : "-"]);
+      });
+      y = table(M, y, [{ t: "Producto", w: tw4 * 0.46 }, { t: "Negocio paga", w: tw4 * 0.18, a: "r" }, { t: "Tú pagas", w: tw4 * 0.18, a: "r" }, { t: "Ahorras c/u", w: tw4 * 0.18, a: "r", col: GREEN }], rows3, 2) + 6;
+
+      // ejemplo destacado
+      var by3 = Math.max(y, PH - 18 - 24);
+      fill(DARK); doc.roundedRect(M, by3, PW - 2 * M, 24, 3, 3, "F");
+      fill(GREEN); doc.roundedRect(M, by3, 2.4, 24, 1, 1, "F");
+      font(8, "bold"); color(GOLD); doc.text("EJEMPLO", M + 8, by3 + 7.5, { charSpace: 0.5 });
+      var pq10 = catAt(pSt, q10);
+      para("Compras " + q10 + " stands a " + sol(pq10) + " (" + sol(q10 * pq10) + ") y los vendes a " + sol(uStand) + " c/u (" + sol(q10 * uStand) + ").", M + 8, by3 + 10, PW - 2 * M - 62, 9.5, "#e6e8ee", "normal", 1.35);
+      font(26, "bold"); color("#5fd17a"); doc.text("+" + sol(g10), PW - M - 7, by3 + 13.5, { align: "right" });
+      font(8.5); color("#c9ccd4"); doc.text("de ganancia", PW - M - 7, by3 + 19, { align: "right" });
+      footer(3);
     }
     doc.setProperties({ title: partner ? "Programa de partners · Soportes NFC" : "Catálogo de precios · Soportes y tarjetas NFC", author: C.nombre });
     savePDF(doc, partner ? "catalogo-partners-nfc.pdf" : "catalogo-precios-nfc.pdf");
