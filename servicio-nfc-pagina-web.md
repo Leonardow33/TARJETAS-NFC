@@ -112,9 +112,9 @@ No necesita batería, no se descarga y no requiere internet en el soporte: el ch
 | Plan | Precio | Precio por unidad |
 |---|---|---|
 | 1 soporte NFC | **S/ 49** | S/ 49 |
-| 2 soportes NFC | **S/ 88** | S/ 44 |
-| 3 soportes NFC | **S/ 120** | S/ 40 |
-| 4 soportes NFC + **2 tarjetas NFC con soporte pequeño de regalo** (1 link cada una) | **S/ 148** | S/ 37 |
+| 2 soportes NFC | **S/ 94** | S/ 47 |
+| 3 soportes NFC | **S/ 135** | S/ 45 |
+| 4 soportes NFC + **2 tarjetas NFC con soporte pequeño de regalo** (1 link cada una) | **S/ 176** | S/ 44 |
 | Combo: 1 soporte + 2 tarjetas NFC | **S/ 78** | — |
 | Tarjeta NFC con soporte pequeño, 1 link (una red social, WhatsApp Business o tu web) | **S/ 25** sola · **S/ 18** junto a un soporte | — |
 | Tarjeta NFC con todos tus links (abre tu tarjeta digital: WhatsApp, redes, reseñas, ubicación y guardar contacto) | **S/ 30** sola · **S/ 25** junto a un soporte | — |
@@ -123,7 +123,7 @@ No necesita batería, no se descarga y no requiere internet en el soporte: el ch
 
 **Cada soporte incluye:** el soporte de acrílico, el sticker personalizado con laminado protector, el chip NFC grabado con tu link y el QR impreso.
 
-**Pedidos grandes de soportes personalizados** (cadenas, franquicias, eventos): desde 10 unidades S/ 36 c/u · desde 20 S/ 35 · desde 50 S/ 33 · desde 100 S/ 31.
+**Pedidos grandes de soportes personalizados** (cadenas, franquicias, eventos): desde 10 unidades S/ 42 c/u · desde 20 S/ 39 · desde 50 S/ 36 · desde 100 S/ 33.
 
 **Soportes genéricos** (diseño de fábrica para reseñas de Google, sin tu logo; solo se programa el chip NFC con tu link): S/ 32 c/u · desde 5 S/ 29 · desde 10 S/ 27 · desde 20 S/ 24 · desde 50 S/ 22.
 
