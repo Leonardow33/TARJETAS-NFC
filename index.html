@@ -7766,7 +7766,7 @@
     biz.cfg.qtiers = BIZ_QTIERS.map(function (t) { return { min: t.min, desc: t.desc }; }); saveBiz(); renderQuote();
   });
   // ---- Catálogo de precios en PDF: para negocios (público) y para agencias (partners) ----
-  var CAT_DEF = { gen: "1:30, 5:27, 10:25, 20:22, 50:20", genCost: 8, pStand: "1:40, 5:35, 10:33, 20:31, 50:29", pCard: 16, pCardSolo: 20, cardSolo: 25, pGen: "1:24, 5:22, 10:20, 20:19, 50:17", pGift: 3,
+  var CAT_DEF = { gen: "1:30, 5:27, 10:25, 20:22, 50:20", genCost: 8, pStand: "1:40, 3:35, 10:33, 20:31, 50:29", pCard: 16, pCardSolo: 20, cardSolo: 25, pGen: "1:24, 5:22, 10:20, 20:19, 50:17", pGift: 3,
     cardAll: 25, cardAllSolo: 30, pCardAllSolo: 25,
     nombre: "Doriant Cardenas", wa: "+51 910 236 424", web: "https://leonardow33.github.io/TARJETAS-NFC/perfil/" };
   var CAT_F = [
@@ -7845,6 +7845,96 @@
     biz.cfg.cat[el.dataset.ck] = el.type === "number" ? (el.value === "" ? "" : num(el.value)) : el.value;
     saveBiz(); renderCat();
   });
+
+  // ---- Genéricos de fábrica dibujados (parecidos a los que se compran listos): stand negro 12 × 14 y tarjeta cuadrada ----
+  var GEN_GC = { b: "#4285f4", r: "#ea4335", y: "#fbbc05", g: "#34a853" };
+  function genStar(g, cx, cy, r, col) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; g.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+    g.closePath(); g.fillStyle = col; g.fill();
+  }
+  // celular en la mano con ondas NFC (trazo), centrado en cx, cy; s = alto
+  function genTap(g, cx, cy, s, col, lw) {
+    g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round";
+    g.translate(cx, cy); g.rotate(-0.12);
+    var w = s * 0.42, h = s * 0.7, x = -w / 2 + s * 0.06, y = -h / 2 + s * 0.08;
+    g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, s * 0.07); else g.rect(x, y, w, h); g.stroke();
+    g.beginPath(); g.moveTo(x + w * 0.38, y + h * 0.1); g.lineTo(x + w * 0.62, y + h * 0.1); g.stroke();
+    // mano: pulgar y dedos por delante del celular
+    g.beginPath(); g.moveTo(x - s * 0.05, y + h * 0.62); g.quadraticCurveTo(x + w * 0.35, y + h * 0.5, x + w * 0.55, y + h * 0.62);
+    g.moveTo(x - s * 0.02, y + h * 0.78); g.lineTo(x + w * 0.5, y + h * 0.78);
+    g.moveTo(x + s * 0.02, y + h * 0.93); g.lineTo(x + w * 0.45, y + h * 0.93);
+    g.moveTo(x + w * 0.2, y + h * 1.02); g.quadraticCurveTo(x + w * 0.5, y + h * 1.2, x + w * 0.9, y + h * 1.12); g.stroke();
+    // ondas
+    for (var k = 1; k <= 3; k++) { g.beginPath(); g.arc(x - s * 0.02, y + s * 0.02, s * 0.09 * k, -Math.PI * 0.95, -Math.PI * 0.55); g.stroke(); }
+    g.font = "bold " + (s * 0.2) + "px Arial, Helvetica, sans-serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    g.fillText("NFC", x + w * 0.25, y - s * 0.04);
+    g.restore();
+  }
+  function genStandCanvas(S) {
+    var W = 120, H = 140, cv = document.createElement("canvas"); cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+    var g = cv.getContext("2d"); g.scale(S, S);
+    g.fillStyle = "#0b0b0d"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.font = "bold 12.5px Arial, Helvetica, sans-serif"; g.fillText("Review Us On", W / 2, 25);
+    var cx = W / 2, cy = 67, r = 33;
+    [[GEN_GC.r, -90, 0], [GEN_GC.y, 0, 90], [GEN_GC.g, 90, 180], [GEN_GC.b, 180, 270]].forEach(function (a) {
+      g.beginPath(); g.arc(cx, cy, r, a[1] * Math.PI / 180, a[2] * Math.PI / 180); g.strokeStyle = a[0]; g.lineWidth = 4.2; g.stroke();
+    });
+    genTap(g, cx, cy - 6, 22, "#ffffff", 1.3);
+    g.fillStyle = "#ffffff"; g.font = "bold 7px Arial, Helvetica, sans-serif"; g.fillText("TAP HERE", cx, cy + 17);
+    for (var i = 0; i < 5; i++) genStar(g, 38 + i * 11, 114 - i * 1.2, 4.8, "#f6c21c");
+    var bx = 10, bw = (W - 20) / 4;
+    [GEN_GC.r, GEN_GC.g, GEN_GC.b, GEN_GC.y].forEach(function (c, i) { g.fillStyle = c; g.fillRect(bx + i * bw, 127, bw, 2.2); });
+    return cv;
+  }
+  function genCardCanvas(S, link) {
+    var W = 90, cv = document.createElement("canvas"); cv.width = cv.height = Math.round(W * S);
+    var g = cv.getContext("2d"); g.scale(S, S);
+    g.beginPath(); if (g.roundRect) g.roundRect(0, 0, W, W, 6); else g.rect(0, 0, W, W); g.clip();
+    g.fillStyle = "#fbfbfd"; g.fillRect(0, 0, W, W);
+    var lg = g.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, "#2f45c0"); lg.addColorStop(1, "#5c6bd6");
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 43); g.bezierCurveTo(62, 38, 38, 56, 0, 52); g.closePath(); g.fillStyle = lg; g.fill();
+    g.beginPath(); g.moveTo(W, 44.8); g.bezierCurveTo(62, 39.8, 38, 57.8, 0, 53.8); g.strokeStyle = "#9fd0f4"; g.lineWidth = 1.4; g.stroke();
+    // círculo blanco con una G de cuatro colores
+    g.beginPath(); g.arc(17, 21, 12.5, 0, Math.PI * 2); g.fillStyle = "#ffffff"; g.fill();
+    var gr = 6.6; g.lineWidth = 3.2; g.lineCap = "butt";
+    [[GEN_GC.r, -150, -40], [GEN_GC.y, 145, 210], [GEN_GC.g, 40, 145], [GEN_GC.b, -8, 40]].forEach(function (a) {
+      g.beginPath(); g.arc(17, 21, gr, a[1] * Math.PI / 180, a[2] * Math.PI / 180); g.strokeStyle = a[0]; g.stroke();
+    });
+    g.fillStyle = GEN_GC.b; g.fillRect(17, 21 - 1.5, gr + 1.6, 3);
+    g.fillStyle = "#ffffff"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.font = "bold 9.6px Arial, Helvetica, sans-serif";
+    g.fillText("review us", 35, 18); g.fillText("on Google", 33, 30);
+    for (var i = 0; i < 5; i++) genStar(g, 45 + i * 7.6, 37.5, 2.9, "#f6b51e");
+    g.fillStyle = "#26282e"; g.textAlign = "center"; g.font = "bold 3.3px Arial, Helvetica, sans-serif";
+    g.fillText("TAP YOUR PHONE", 22, 62);
+    g.beginPath(); g.arc(19, 75.5, 9.5, 0, Math.PI * 2); g.strokeStyle = "#26282e"; g.lineWidth = 0.8; g.stroke();
+    g.lineWidth = 0.8; g.lineCap = "round";
+    for (var k = 1; k <= 3; k++) { g.beginPath(); g.arc(13, 75.5, 2.4 * k, -0.6, 0.6); g.stroke(); }
+    genTap(g, 33, 74, 15, "#26282e", 0.75);
+    g.fillText("SCAN QR CODE", 68, 61);
+    var q; try { q = qrcode(0, "M"); q.addData(link || "https://example.com"); q.make(); } catch (e) { q = null; }
+    var qx = 58, qy = 64, qs = 20;
+    if (q) {
+      var n = q.getModuleCount(), m = qs / n; g.fillStyle = "#111318";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(qx + c * m, qy + r * m, m + 0.02, m + 0.02);
+    }
+    g.strokeStyle = "#26282e"; g.lineWidth = 0.6;
+    [[qx - 2, qy - 2, 1, 1], [qx + qs + 2, qy - 2, -1, 1], [qx - 2, qy + qs + 2, 1, -1], [qx + qs + 2, qy + qs + 2, -1, -1]].forEach(function (b) {
+      g.beginPath(); g.moveTo(b[0], b[1] + 3 * b[3]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + 3 * b[2], b[1]); g.stroke();
+    });
+    return cv;
+  }
+  // foto de producto: stand negro en 3D y la tarjeta cuadrada delante, sobre la mesa oscura
+  function genShot(link) {
+    var cv = document.createElement("canvas"); cv.width = 900; cv.height = 1060;
+    render3D({ cv: cv, yaw: -24, tex: genStandCanvas(7), w: 120, h: 140, mat: "black", meas: false, table: "dark", side: -1, zoom: 1.12 });
+    var g = cv.getContext("2d"), cd = genCardCanvas(6, link), sz = 310;
+    g.save(); g.translate(195, 870); g.rotate(-0.1);
+    g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 34; g.shadowOffsetY = 16;
+    g.drawImage(cd, -sz / 2, -sz / 2, sz, sz); g.restore();
+    return cv;
+  }
 
   function catalogPDF(kind) {
     var JsPDF = getJsPDF(); if (!JsPDF) return;
@@ -8006,11 +8096,12 @@
       doc.addPage();
       y = head("2. Genéricos listos para usar", "Diseño de fábrica, programado con tu link", 22);
       var lw = 104;
-      var y2 = para("Soporte de acrílico con un diseño estándar para pedir reseñas en Google. No lleva tu logo: solo programamos el chip NFC con el link de tu negocio y lo probamos antes de entregarlo. Ideal si necesitas varios al mejor precio.", M, y, lw, 9.8, GRAY, "normal", 1.4);
-      y2 = para("Funciona acercando el celular (NFC). Si quieres además un código QR con tu link o tu propio diseño, elige el personalizado.", M, y2 + 2, lw, 9, GRAY, "italic", 1.38) + 4;
+      var y2 = para("Modelos listos para pedir reseñas en Google: stand de acrílico negro (12 x 14 cm, base de 5 cm) o tarjeta cuadrada. No llevan tu logo: solo programamos el chip NFC con el link de tu negocio y lo probamos antes de entregarlo. Ideal si necesitas varios al mejor precio.", M, y, lw, 9.8, GRAY, "normal", 1.4);
+      y2 = para("El diseño y el QR impreso vienen de fábrica y no se cambian. Si quieres un QR con tu link o tu propio diseño, elige el personalizado.", M, y2 + 2, lw, 9, GRAY, "italic", 1.38) + 4;
       y2 = table(M, y2, [{ t: "Cantidad", w: 52 }, { t: "Precio c/u", w: 52, a: "r" }], gen.map(function (t, i) { return [catRange(gen, i) + (t.min === 1 && !gen[i + 1] ? "" : " unid."), sol(t.p)]; }), 1);
-      hero("califica-g", "black", 128, y - 4, 66, true);
-      font(7.5); color(GRAY); doc.text("Imagen referencial: el diseño de fábrica puede variar.", 161, y - 4 + 66 * 1060 / 900 + 3.5, { align: "center" });
+      var gs = genShot(link);
+      doc.addImage(gs.toDataURL("image/jpeg", 0.9), "JPEG", 128, y - 4, 66, 66 * 1060 / 900);
+      font(7.5); color(GRAY); doc.text("Modelos de referencia: el diseño de fábrica puede variar.", 161, y - 4 + 66 * 1060 / 900 + 3.5, { align: "center" });
       y = Math.max(y2, y - 4 + 66 * 1060 / 900 + 6) + 8;
       font(12, "bold"); color(DARK); doc.text("¿Cuál te conviene?", M, y); y += 4;
       var cmp = [
