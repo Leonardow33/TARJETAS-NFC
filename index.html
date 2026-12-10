@@ -1564,7 +1564,7 @@
       <p class="note" id="b-catfotonote" style="margin-top:6px"></p>
       <p class="note" style="margin-top:8px">Los precios con tu marca salen de tus <b>planes</b> (Costos, precios y tiempos). El catálogo para negocios <b>no</b> lleva los precios de partners; el de agencias lleva solo los de partners y el precio público como referencia. Ninguno muestra tus costos.</p>
       <details class="howto">
-        <summary>Precios del catálogo (genéricos y partners) y tu ganancia</summary>
+        <summary>Precios del catálogo (genéricos y partners), tus datos y tu ganancia</summary>
         <p class="note">Escalas como <code>cantidad:precio</code> separadas por comas. Ej.: <code>1:30, 5:27, 10:25</code> = de 1 a 4 a S/ 30, de 5 a 9 a S/ 27 y desde 10 a S/ 25.</p>
         <div class="opts" id="b-catf"></div>
         <div class="glabel" style="margin-top:12px">Tu ganancia por unidad (solo para ti, no sale en el PDF)</div>
@@ -1673,7 +1673,7 @@
           <li>Aquí, toca <b>Descargar sitio completo (ZIP)</b>, arrastra ese ZIP a Cloudflare y toca <b>Implementar sitio</b> (<i>Deploy site</i>). En unos segundos queda en línea.</li>
           <li>Copia la dirección del sitio en <b>Dirección de tu sitio</b> (arriba): así sale el link correcto de cada tarjeta.</li>
           <li>Marcar <b>Incluir en el sitio</b> en una tarjeta no la sube sola: solo la mete en el ZIP. Para agregar o cambiar tarjetas, descarga otra vez el ZIP y súbelo <b>al mismo proyecto</b> (Pages: <b>Crear nueva implementación</b> / <i>Create deployment</i>; Worker: vuelve a subir los archivos en su implementación). <b>Sube siempre el sitio completo</b>: lo que no esté en el ZIP desaparece del sitio.</li>
-          <li>La dirección <code>/</code> sola es la portada (sale con tu nombre, WhatsApp y correo de la pestaña Plantillas). Cada tarjeta está en <code>/nombre-del-negocio/</code>.</li>
+          <li>La dirección <code>/</code> sola es la portada (sale con tu nombre y WhatsApp de <b>Catálogo de precios → Precios del catálogo…, tus datos</b>, igual que el pie de cada tarjeta). Cada tarjeta está en <code>/nombre-del-negocio/</code>.</li>
           <li>Graba en el chip o el QR el link de la tarjeta (sale en la tabla) y pruébalo con tu celular antes de entregarlo.</li>
         </ol>
       </details>
@@ -6160,10 +6160,10 @@
     var GC = ["#4285f4", "#ea4335", "#fbbc05", "#34a853"];
     var K = pdfKit(doc, DARK, GC), fill = K.fill, stroke = K.stroke, color = K.color, font = K.font, para = K.para, dot = K.dot, num = K.num, gbar = K.gbar, qrPDF = K.qrPDF;
     // modelo predeterminado (sin el logo ni los colores del cliente actual)
-    var link = String(tpl.chiplink || "leonardow33.github.io/TARJETAS-NFC/perfil/").trim();
-    if (!/^https?:/i.test(link)) link = "https://" + link;
+    // tus datos (Negocio → Catálogo), nunca los de Plantillas: ahí puede estar la tarjeta de un cliente
+    var ME = myInfo(), link = ME.web;
     function flat(id, S) { return broFlat(id, S, link); }
-    var name = tpl.name || "Doriant Cardenas", phone = tpl.phone || "+51 910236424", role = tpl.role || "";
+    var name = ME.name, phone = ME.wa, role = "Soportes y tarjetas NFC";
     function footer(pg) {
       stroke("#e2e4ea"); doc.setLineWidth(0.3); doc.line(M, PH - 14, PW - M, PH - 14);
       font(8.5); color(GRAY);
@@ -7792,9 +7792,9 @@
     ["cardAllSolo", "Todos los links, sola: negocios (S/)", "number"],
     ["pCardAllSolo", "Todos los links, sola: partners (S/)", "number"],
     ["pGen", "Partners: genérico, cantidad:precio", "text", 1],
-    ["nombre", "Nombre en el catálogo", "text"],
-    ["wa", "WhatsApp en el catálogo", "text"],
-    ["web", "Link del QR de contacto", "url", 1]
+    ["nombre", "Tu nombre (catálogos, brochure y pie de las tarjetas digitales)", "text"],
+    ["wa", "Tu WhatsApp (catálogos, brochure y portada del sitio)", "text"],
+    ["web", "Link de tu tarjeta (QR de contacto del catálogo y del brochure)", "url", 1]
   ];
   function catCfg() {
     var c = biz.cfg.cat || {}, o = {};
@@ -9040,14 +9040,21 @@
     return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
   }
   function dcMail(v) { v = String(v || "").trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : ""; }
-  function dcMyName() { var n = String(tpl.name || "").trim(); return /[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(n) ? n : ""; }
+  // Tus datos (nombre, WhatsApp y link de tu tarjeta) salen de Negocio → Catálogo, no de Plantillas (ahí puede haber datos de un cliente)
+  function myInfo() {
+    var C = catCfg(), n = String(C.nombre || "").trim(), web = String(C.web || "").trim();
+    if (!/[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(n)) n = CAT_DEF.nombre;
+    if (!web) web = CAT_DEF.web; if (!/^https?:/i.test(web)) web = "https://" + web;
+    return { name: n, wa: String(C.wa || CAT_DEF.wa).trim(), web: web };
+  }
+  function dcMyName() { return myInfo().name; }
   function dcFoot() { var n = dcMyName(); return n ? 'Tarjeta digital NFC · <a href="/">' + dcEsc(n) + "</a>" : "Tarjeta digital NFC"; }
   function dcSiteCards() { return biz.clientes.filter(function (c) { return c.card && c.card.on && c.card.slug; }); }
   // Sitio completo: portada (tus datos), 404 y una carpeta por tarjeta con index.html y contacto.vcf
   function dcBuildSite(done) {
     var list = dcSiteCards(), files = [], i = 0;
     var home = { titulo: "Tarjetas digitales NFC", sub: dcMyName() ? "por " + dcMyName() : "", desc: "Tarjetas, stands y chips NFC para negocios: tus clientes te escriben, te guardan y te dejan reseñas con solo acercar el celular.",
-      wa: tpl.phone, wamsg: "Hola, vi su página y quiero una tarjeta digital para mi negocio", email: tpl.email, theme: "dark", accent: "#d9b45b" };
+      wa: myInfo().wa, wamsg: "Hola, vi su página y quiero una tarjeta digital para mi negocio", theme: "dark", accent: "#d9b45b" };
     files.push({ name: "index.html", data: dcHTML(home, {}) });
     files.push({ name: "404.html", data: dcHTML({ titulo: "Tarjeta no encontrada", desc: "Revisa el link o pide uno nuevo a quien te lo dio.", theme: "dark", accent: "#d9b45b" }, { foot: dcFoot() }) });
     (function next() {

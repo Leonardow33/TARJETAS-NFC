@@ -193,7 +193,7 @@ Editor libre para el sticker que se pega en el soporte de acrílico.
 - **Link del cliente** (`#s-link`, `sup.link`, se guarda): se pone en todos los QR del diseño y de los modelos que se apliquen. Debajo, dos `details.howto`: cómo sacar el link de reseñas de Google ("Pedir reseñas", `g.page/r/…/review`) y cómo el cliente crea su Perfil de Empresa (google.com/business, verificación). Alternativa: `search.google.com/local/writereview?placeid=…`.
 - **Brochure para clientes** (`#s-brochure`, `brochurePDF()`): PDF A4 de 3 páginas hecho con jsPDF (texto vectorial, helvetica, solo Latin-1).
   - P1: portada oscura con maqueta 3D de "califica-g" (`render3D` acepta `w`, `h`, `mat`, `meas`, `table`), qué es NFC y 4 beneficios. P2: 6 modelos predeterminados (sin el logo actual) con su uso, y tarjetas/stickers NFC. P3: link de Google paso a paso, crear el perfil, flujo del pedido y contacto con QR vectorial a `chipLink`.
-  - Nombre, cargo y teléfono salen de los datos de Plantillas (`tpl`).
+  - Nombre, teléfono y QR de contacto salen de `myInfo()` (Negocio → Catálogo: `nombre`, `wa`, `web`), **nunca de Plantillas**: ahí suele estar la tarjeta de un cliente (pasó con "Fiorella Calderon Camacho" en el pie de las tarjetas digitales). Cargo fijo "Soportes y tarjetas NFC".
 - **Chips NFC pequeños:**
   - Presets `25x25c` (redonda Ø 25 mm; `sup.shape = "circle"`, check `#s-circle`) y `30x20.8` (rectangular).
   - `supSetSize(w,h,scale)` escala también los elementos al cambiar de medida, no al girar.
@@ -279,7 +279,7 @@ Basado en `guia-costos-nfc.md` (guía local del usuario, sin subir al repo porqu
   - `siteBaseFix(v)` deja solo el dominio (agrega https y quita la ruta: el usuario había pegado `…/perfil/chicharroneria-cesar` y el link salía con el slug dos veces); `siteBase()` usa el valor corregido. Una dirección de github.io se rechaza al escribirla (`alert`) y, si ya estaba guardada, `siteBaseWarn` muestra el aviso en rojo en `#b-sitesum` y en la ventana.
   - El sitio del usuario (2026-12) es un **Worker** de Cloudflare: https://gentle-union-a0c4.doriantleodor.workers.dev (primera tarjeta: `/chicharroneria-cesar/`). Workers con archivos estáticos también sirve; para actualizar se sube el ZIP al mismo proyecto.
   - La casilla `#dc-on` ("Incluir esta tarjeta en el sitio (ZIP)") no publica nada sola: solo la mete en el ZIP. En la ventana, `#dc-zip` la marca y dispara `#b-sitezip`; `#dc-live` abre el link publicado.
-  - La portada usa el nombre (`dcMyName`, solo si tiene letras) y el correo de Plantillas; `dcMail` descarta un correo sin "@" (en la página y en el .vcf).
+  - La portada del sitio y el pie de cada tarjeta (`dcFoot`) usan tu nombre y WhatsApp de `myInfo()` (`dcMyName` = `myInfo().name`, por defecto Doriant Cardenas), no Plantillas; la portada ya no lleva correo. `dcMail` descarta un correo sin "@" (en la página y en el .vcf).
 - `dcHTML(d, o)`: página de un solo archivo (sin librerías, logo incrustado, mismo estilo que `perfil/`, color de acento y fondo oscuro o claro). Botones solo de los campos llenos: reseña (ancho, acento), WhatsApp, llamar, Instagram, Facebook, TikTok, LinkedIn, menú, web, correo, cómo llegar (Maps o búsqueda de la dirección) y guardar contacto. Si quedan impares, el último medio botón pasa a ancho. Pie con link a la portada (`dcFoot`).
   - `dcPhone`: +51 si son 9 dígitos con 9, fijo con 0 o 7 dígitos de Lima. `dcHandle`: @usuario o link.
 - `dcVCF(d, url, jpg)`: vCard 3.0 (CRLF, líneas de 75, foto JPEG de 240 px con `dcJpg`).
