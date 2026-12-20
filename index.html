@@ -495,6 +495,7 @@
   .opts3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
   .opts3 .field { margin-top: 0; }
   input[type="date"] { width: 100%; font: inherit; font-size: .88rem; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
+.tshow{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.tshow .check{margin:0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -639,10 +640,18 @@
           <input type="text" id="t-chiplink" placeholder="Sello: link del QR" value="leonardow33.github.io/TARJETAS-NFC/perfil/" maxlength="200" title="Link del QR del sello. Uno corto escanea mejor.">
           <input type="text" id="t-short2" placeholder="Sello: 2–3 palabras bajo el QR (solo rectangular)" value="IA · DATOS" maxlength="30">
         </div>
-        <label class="check" style="margin-top:12px">
-          <input type="checkbox" id="t-qr" checked> Código QR del link
-        </label>
-        <p class="note" style="margin-top:8px">Deja vacío cualquier campo que no quieras mostrar.</p>
+        <div class="glabel" style="margin:14px 0 6px">Mostrar en la tarjeta</div>
+        <div class="tshow" id="t-show">
+          <label class="check"><input type="checkbox" data-show="name" checked> Nombre</label>
+          <label class="check"><input type="checkbox" data-show="role" checked> Cargo</label>
+          <label class="check"><input type="checkbox" data-show="company" checked> Empresa</label>
+          <label class="check"><input type="checkbox" data-show="phone" checked> Teléfono</label>
+          <label class="check"><input type="checkbox" data-show="email" checked> Correo</label>
+          <label class="check"><input type="checkbox" data-show="link" checked> Link escrito</label>
+          <label class="check"><input type="checkbox" data-show="rule" checked> Línea decorativa</label>
+          <label class="check"><input type="checkbox" id="t-qr" checked> Código QR del link</label>
+        </div>
+        <p class="note" style="margin-top:8px">Desmarca lo que no quieras ver en el diseño: el dato se guarda igual (por ejemplo, el link escrito se puede ocultar y el QR y el chip lo siguen usando). Vale para el frente y el reverso.</p>
       </div>
 
       <div class="group">
@@ -2985,14 +2994,24 @@
     mono: "'Courier New', Courier, monospace"
   };
   var TPL_FIELDS = ["name", "role", "company", "phone", "email", "link", "short", "chiplink", "short2"];
-  var TPL_SAVE = ["template", "backTemplate", "size", "font", "qr", "invert", "material", "rounded", "chipInset", "logoMode", "tscale", "lscale", "extras"].concat(TPL_FIELDS);
+  var TPL_SAVE = ["template", "backTemplate", "size", "font", "qr", "invert", "material", "rounded", "chipInset", "logoMode", "tscale", "lscale", "extras", "hide"].concat(TPL_FIELDS);
   var tpl = {
     template: "clasica", backTemplate: "nfc", side: "front", size: "card", font: "sans",
     name: "", role: "", company: "", phone: "", email: "", link: "",
     qr: true, invert: false, material: "white", rounded: true, shrink: 0, chipInset: 1,
     logo: null, logoMode: "logo", logoInv: false,   // logo = { img, cache }
-    tscale: 100, lscale: 100, extras: { front: [], back: [] }   // tamaño de letras y logo (%), íconos y textos libres por cara
+    tscale: 100, lscale: 100, extras: { front: [], back: [] },   // tamaño de letras y logo (%), íconos y textos libres por cara
+    hide: {}   // lo que no se muestra aunque tenga dato: name, role, company, phone, email, link (solo el texto), rule (líneas)
   };
+  var TPL_HIDE_TXT = ["name", "role", "company", "phone", "email"];
+  // Copia para dibujar sin lo oculto (el link queda para el QR y el chip; solo se esconde su texto)
+  function tplVisible(t) {
+    var h = t.hide; if (!h) return t;
+    var any = TPL_HIDE_TXT.some(function (k) { return h[k]; }) || h.link || h.rule; if (!any) return t;
+    var o = Object.assign({}, t); TPL_HIDE_TXT.forEach(function (k) { if (h[k]) o[k] = ""; });
+    o._noLinkText = !!h.link; o._noRule = !!h.rule;
+    return o;
+  }
   var tplEditingId = null;
 
   // Medidas del diseño; shrink (mm por lado) achica la tarjeta para que el sticker no llegue al canto
@@ -3484,6 +3503,7 @@
 
   // Dibuja la plantilla t a S px/mm; bleed (mm) extiende al sangrado los bloques que tocan el borde
   function drawTemplate(c, S, bleed, t) {
+    t = tplVisible(t);
     var sz = tplDims(t), W = sz.w, H = sz.h, b = bleed || 0;
     // Material: blanco, negro o madera (la madera no aplica a la térmica ni a las etiquetas)
     var mat = t.material || (t.invert ? "black" : "white");
@@ -3528,7 +3548,7 @@
     // Apila líneas centradas en vertical dentro de la caja; achica la letra si no entra.
     // Línea: { t, s, b, g (espacio antes), up, li } · Raya: { rule: largo, th: grosor, g }
     function stack(lines, x, top, w, h, align, color) {
-      lines = lines.filter(function (l) { return l && (l.rule || (l.t && l.t.trim())); })
+      lines = lines.filter(function (l) { return l && (l.rule ? !t._noRule : l.t && l.t.trim()); })
         .map(function (l) { l = Object.assign({}, l); if (!l.rule) l.s *= TS; return l; });
       if (!lines.length) return;
       lines.forEach(function (l) {
@@ -3636,6 +3656,7 @@
     }
 
     function handle(size, g) {
+      if (t._noLinkText) return null;
       var L = linkLabel(t.link);
       return { t: L.text, s: size, li: L.li, g: g };
     }
@@ -4165,6 +4186,7 @@
     if (tplSel >= tplX().length) tplSel = -1;
     syncXPanel();
     $("t-qr").checked = tpl.qr;
+    document.querySelectorAll("#t-show [data-show]").forEach(function (el) { el.checked = !(tpl.hide && tpl.hide[el.dataset.show]); });
     if (!tpl.material) tpl.material = tpl.invert ? "black" : "white";
     var texOK = tplTexOK({ size: tpl.size }), isTex = !!TEX[tpl.material] && texOK;
     $("tplmattex").classList.toggle("hidden", !texOK);
@@ -4249,6 +4271,12 @@
   });
   [["t-qr", "qr"], ["t-rounded", "rounded"], ["t-logoinv", "logoInv"]].forEach(function (p) {
     $(p[0]).addEventListener("change", function (e) { tpl[p[1]] = e.target.checked; tplChanged(); });
+  });
+  $("t-show").addEventListener("change", function (e) {
+    var k = e.target.dataset.show; if (!k) return;
+    var h = Object.assign({}, tpl.hide || {});   // objeto nuevo: las copias de la hoja A4 no cambian
+    if (e.target.checked) delete h[k]; else h[k] = true;
+    tpl.hide = h; tplChanged();
   });
   $("tplsize").addEventListener("change", function (e) {
     if (!TPL_SIZES[e.target.value]) return;
