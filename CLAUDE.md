@@ -66,6 +66,11 @@ Enlaces:
     - Plantillas no usa los ajustes (por ahora).
   - `texPicker(el, cur)` arma los botones `.tex` con su muestra (`texThumb`) y marca el elegido.
 - Maquetas 3D (soporte y tarjeta) comparten `drawTable3D`, `drawCaption3D`, `shadeCol` y `sticker3D(c, outl, sw, sh, F3, scr, tS, tex, k, bp, cut)` (sombra, canto blanco, malla `texTri`, brillo y bisel). Los videos usan `startVideo(p, nombre, makeFrame)` + `recordVideo` con los controles `p-3dv*` (p = "s" o "t").
+- **Video 3D + tarjeta digital** (Soportes y Plantillas, select `#s-3dvpage` / `#t-3dvpage`, clase `.dc-vpage`): al final del video un celular se acerca al soporte o la tarjeta, onda NFC, aviso "NFC · Tarjeta digital" en la pantalla bloqueada y se abre la página del negocio elegido (con su dirección debajo).
+  - `dcVidOpts()` llena la lista con los negocios que tienen tarjeta digital (desde `renderBiz` y al cargar) y elige sola la que coincide con el link del diseño (`sup.link` o `chipLink(tpl)`, `linkKey`).
+  - `dcPageCanvas(c, cb)` dibuja la página real de `dcHTML` como imagen: CSS con `body` → `.pg`, sin animaciones, alto medido en un shadow DOM (mínimo 844 px), SVG con `foreignObject` a 2× → canvas (780 px de ancho). Probado en Edge: no "ensucia" el canvas (Safari sí lo haría; el video solo graba en Chrome/Edge).
+  - `startVideoPage(p, nombre, makeFrame)` reemplaza a `startVideo` en los dos botones; `pageVideoFrame(base, pg, cli, p)` envuelve el fotograma del 3D. **La duración elegida es el total** (5–30 s): la escena del celular dura `pageVideoSecs(T)` = 60 % (entre 4.2 y 7 s, escalada sobre una escena de 7 s) y el giro 3D usa el resto (más segundos = giro más lento). `vidSplitNote` (`#s-3dvpnote` / `#t-3dvpnote`) muestra el reparto.
+  - Texto: "Acerca tu celular / al soporte NFC" y luego "Se abre mi tarjeta digital" (voz persona) o "Se abre la tarjeta digital"; arriba en vertical, a la izquierda en cuadrado y horizontal (con degradado oscuro). Ayudantes `drawPhone`, `rrPath`, `vEase`.
 
 ### Foto
 - `state`: size `card`|`l70x40`, orientation, img, zoom, cx, cy, bg, text, bright, contrast, auto, dither.

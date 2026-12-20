@@ -574,10 +574,14 @@
           <div class="field">
             <label for="t-3dvdur">Duración</label>
             <select id="t-3dvdur">
+              <option value="5">5 s</option>
               <option value="6">6 s</option>
               <option value="8" selected>8 s</option>
+              <option value="10">10 s</option>
               <option value="12">12 s</option>
               <option value="15">15 s</option>
+              <option value="20">20 s</option>
+              <option value="30">30 s</option>
             </select>
           </div>
         </div>
@@ -585,6 +589,11 @@
           <label for="t-3dvtxt">Texto arriba (opcional, Enter para una segunda línea)</label>
           <textarea id="t-3dvtxt" rows="2" maxlength="120" placeholder="Tarjeta NFC inteligente&#10;Acércala a tu celular"></textarea>
         </div>
+        <div class="field">
+          <label for="t-3dvpage">Al final, mostrar la tarjeta digital (página web)</label>
+          <select id="t-3dvpage" class="dc-vpage"><option value="">No mostrar</option></select>
+        </div>
+        <p class="note" id="t-3dvpnote" style="margin-top:4px">Si eliges una, el video dura lo mismo (la duración de arriba): primero el giro 3D y luego un celular se acerca a la tarjeta, onda NFC y se abre esa página en la pantalla. Salen los negocios del historial que tienen tarjeta digital.</p>
         <button class="btn primary" id="t-3dvid" style="margin-top:6px">Grabar y descargar video</button>
         <p class="note" id="t-3dvnote" style="margin-top:8px">En el soporte acrílico la tarjeta da una vuelta completa y muestra el frente y el reverso; sobre la mesa se mece suave. Mantén esta pestaña abierta mientras graba.</p>
         <p class="note" style="margin-top:8px">Vista aproximada: tarjeta o chip de PVC blanco con el sticker de vinil laminado pegado en cada cara (el grosor está un poco exagerado para que se note).</p>
@@ -896,10 +905,14 @@
           <div class="field">
             <label for="s-3dvdur">Duración</label>
             <select id="s-3dvdur">
+              <option value="5">5 s</option>
               <option value="6">6 s</option>
               <option value="8" selected>8 s</option>
+              <option value="10">10 s</option>
               <option value="12">12 s</option>
               <option value="15">15 s</option>
+              <option value="20">20 s</option>
+              <option value="30">30 s</option>
             </select>
           </div>
         </div>
@@ -907,6 +920,11 @@
           <label for="s-3dvtxt">Texto arriba (opcional, Enter para una segunda línea)</label>
           <textarea id="s-3dvtxt" rows="2" maxlength="120" placeholder="Soporte NFC para reseñas&#10;Acerca tu celular y califícanos"></textarea>
         </div>
+        <div class="field">
+          <label for="s-3dvpage">Al final, mostrar la tarjeta digital (página web)</label>
+          <select id="s-3dvpage" class="dc-vpage"><option value="">No mostrar</option></select>
+        </div>
+        <p class="note" id="s-3dvpnote" style="margin-top:4px">Si eliges una, el video dura lo mismo (la duración de arriba): primero el giro 3D y luego un celular se acerca al soporte, onda NFC y se abre esa página en la pantalla. Salen los negocios del historial que tienen tarjeta digital.</p>
         <button class="btn primary" id="s-3dvid" style="margin-top:6px">Grabar y descargar video</button>
         <p class="note" id="s-3dvnote" style="margin-top:8px">El soporte gira suavemente con el diseño actual, la mesa y las medidas elegidas. Mantén esta pestaña abierta mientras graba.</p>
         <p class="note" style="margin-top:8px">Vista aproximada para mostrar al cliente: soporte en L de acrílico (bordes y base del color del material) con el sticker de vinil laminado pegado al frente, en relieve (el grosor está un poco exagerado para que se note).</p>
@@ -6719,9 +6737,206 @@
       requestAnimationFrame(loop);
     })();
   }
+
+  // ---- Video 3D + tarjeta digital: el celular se acerca, onda NFC y se abre la página en la pantalla ----
+  function linkKey(u) { return String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, ""); }
+  function dcVidOpts() {
+    var cards = biz.clientes.filter(function (c) { return c.card && c.card.slug; }).sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
+    [["s", function () { return typeof sup !== "undefined" && sup ? sup.link : ""; }], ["t", function () { return typeof tpl !== "undefined" && tpl ? chipLink(tpl) : ""; }]].forEach(function (x) {
+      var el = $(x[0] + "-3dvpage"); if (!el) return;
+      var cur = el.value, lk = linkKey(x[1]());
+      if (!cur && lk) cards.forEach(function (c) { if (!cur && (linkKey(dcURL(c.card)) === lk || linkKey(c.card.resenas) === lk)) cur = c.id; });   // la del link del diseño
+      el.innerHTML = '<option value="">No mostrar</option>' + cards.map(function (c) { return '<option value="' + bizEsc(c.id) + '">' + bizEsc(c.card.titulo || c.nombre) + "</option>"; }).join("");
+      el.value = cards.some(function (c) { return c.id === cur; }) ? cur : "";
+      vidSplitNote(x[0]);
+    });
+  }
+  setTimeout(dcVidOpts, 0);
+  // La página de la tarjeta como imagen (SVG con foreignObject, sin librerías). cb(canvas | null, error)
+  function dcPageCanvas(c, cb) {
+    dcLogoLoad(c, function () {
+      try {
+        var d = c.card, SC = 2, W = 390, MINH = 844;
+        var html = dcHTML(d, { logo: d.logo ? dcLogoURL[c.id] : null, vcf: "contacto.vcf", url: dcURL(d), foot: dcFoot() });
+        var doc = new DOMParser().parseFromString(html, "text/html"), st = doc.querySelector("style");
+        var css = st.textContent.replace("html,body{margin:0}", "").replace(/\bbody\{/g, ".pg{").replace(/min-height:100vh;min-height:100dvh;/g, "min-height:" + MINH + "px;") +
+          "\n.pg{width:" + W + "px;margin:0}*{animation:none!important;transition:none!important}";
+        st.textContent = css;
+        // alto real de la página (en un shadow DOM fuera de la vista, para no mezclar estilos)
+        var host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:" + W + "px";
+        var sh = host.attachShadow({ mode: "open" });
+        sh.innerHTML = "<style>" + css + '</style><div class="pg">' + doc.body.innerHTML + "</div>";
+        document.body.appendChild(host);
+        var H = Math.max(MINH, Math.ceil(sh.querySelector(".pg").getBoundingClientRect().height));
+        document.body.removeChild(host);
+        var wrap = doc.createElement("div"), pg = doc.createElement("div"); pg.className = "pg";
+        while (doc.body.firstChild) pg.appendChild(doc.body.firstChild);
+        wrap.appendChild(st); wrap.appendChild(pg);
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W * SC + '" height="' + H * SC + '" viewBox="0 0 ' + W + " " + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
+          new XMLSerializer().serializeToString(wrap) + "</foreignObject></svg>";
+        var im = new Image();
+        im.onload = function () {
+          var cv = document.createElement("canvas"); cv.width = W * SC; cv.height = H * SC;
+          var g = cv.getContext("2d"); g.drawImage(im, 0, 0, cv.width, cv.height);
+          try { var px = g.getImageData(4, 4, 1, 1).data; cv.bg = "rgb(" + px[0] + "," + px[1] + "," + px[2] + ")"; }
+          catch (e) { cb(null, "el navegador no deja usar la página en el video"); return; }
+          cb(cv);
+        };
+        im.onerror = function () { cb(null, "no se pudo dibujar la página"); };
+        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      } catch (e) { cb(null, e.message); }
+    });
+  }
+  function vidSplitNote(p) {
+    var el = $(p + "-3dvpnote"); if (!el) return;
+    var T = parseFloat($(p + "-3dvdur").value) || 8, what = p === "s" ? "al soporte" : "a la tarjeta";
+    if (!$(p + "-3dvpage").value) { el.textContent = "Si eliges una, el video dura lo mismo (la duración de arriba): primero el giro 3D y luego un celular se acerca " + what + ", onda NFC y se abre esa página en la pantalla. Salen los negocios del historial que tienen tarjeta digital."; return; }
+    var ex = pageVideoSecs(T);
+    el.textContent = "Video de " + T + " s: " + (T - ex).toFixed(1).replace(".0", "") + " s de giro 3D y " + ex.toFixed(1).replace(".0", "") + " s del celular con la página. Con más segundos, el giro es más lento y la página se ve más tiempo.";
+  }
+  ["s", "t"].forEach(function (p) { [p + "-3dvdur", p + "-3dvpage"].forEach(function (id) { $(id).addEventListener("change", function () { vidSplitNote(p); }); }); });
+  function startVideoPage(p, name, makeFrame) {
+    if (vidBusy) return;
+    var cid = $(p + "-3dvpage").value, c = cid ? bizCli(cid) : null;
+    if (!c || !c.card) { startVideo(p, name, makeFrame); return; }
+    var btn = $(p + "-3dvid"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Preparando la página...";
+    dcPageCanvas(c, function (pg, err) {
+      btn.disabled = false; btn.textContent = label;
+      if (!pg) { alert("No se pudo poner la tarjeta digital en el video (" + err + "). Se graba solo la maqueta 3D."); startVideo(p, name, makeFrame); return; }
+      startVideo(p, name + "-y-tarjeta-digital", function () { return pageVideoFrame(makeFrame(), pg, c, p); });
+    });
+  }
+  function rrPath(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function vEase(x) { x = clamp(x, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  // Celular centrado en (cx, cy), alto h, girado rot (rad); screen(g, sx, sy, sw, sh) dibuja la pantalla (ya recortada)
+  function drawPhone(g, cx, cy, h, rot, screen) {
+    var w = h * 0.485, r = w * 0.17, b = w * 0.04;
+    g.save(); g.translate(cx, cy); g.rotate(rot);
+    g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = h * 0.06; g.shadowOffsetY = h * 0.025;
+    rrPath(g, -w / 2, -h / 2, w, h, r); g.fillStyle = "#0b0c0f"; g.fill(); g.restore();
+    var fr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+    fr.addColorStop(0, "#8a8f97"); fr.addColorStop(0.45, "#2b2e34"); fr.addColorStop(1, "#767b84");
+    rrPath(g, -w / 2, -h / 2, w, h, r); g.strokeStyle = fr; g.lineWidth = w * 0.02; g.stroke();
+    g.fillStyle = "#3a3d43";
+    g.fillRect(-w / 2 - w * 0.016, -h * 0.26, w * 0.016, h * 0.07); g.fillRect(-w / 2 - w * 0.016, -h * 0.16, w * 0.016, h * 0.07); g.fillRect(w / 2, -h * 0.2, w * 0.016, h * 0.11);
+    var sx = -w / 2 + b, sy = -h / 2 + b, sw = w - 2 * b, sh = h - 2 * b;
+    g.save(); rrPath(g, sx, sy, sw, sh, r - b); g.clip();
+    screen(g, sx, sy, sw, sh);
+    g.restore();
+    rrPath(g, -sw * 0.15, sy + sw * 0.035, sw * 0.3, sw * 0.085, sw * 0.0425); g.fillStyle = "#000"; g.fill();   // isla de la cámara
+    g.restore();
+  }
+  // Envuelve el fotograma del 3D: después del giro (secs) agrega 7 s con el celular y la página
+  function pageVideoFrame(base, pg, cli, p) {
+    var d = cli.card, url = dcURL(d).replace(/^https?:\/\//, "").replace(/\/$/, "");
+    var acc = /^#[0-9a-f]{6}$/i.test(d.accent || "") ? d.accent : "#d9b45b", ar = hex2rgb(acc);
+    var ring = 0.299 * ar[0] + 0.587 * ar[1] + 0.114 * ar[2] > 70 ? acc : "#ffffff";
+    var title = String(d.titulo || cli.nombre || "Tarjeta digital");
+    var hand = p === "s" ? "al soporte NFC" : "a la tarjeta NFC";
+    function text(g, CW, CH, lines, alpha) {
+      var vert = CH > CW, fs = Math.round(vert ? CW * 0.068 : CH * 0.075);
+      g.save(); g.globalAlpha = alpha; g.fillStyle = "#ffffff"; g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = fs * 0.4;
+      g.textAlign = vert ? "center" : "left"; g.textBaseline = "middle";
+      var x = vert ? CW / 2 : CW * 0.07, y = vert ? CH * 0.075 : CH * 0.38, maxW = vert ? CW * 0.9 : CW * 0.36;
+      lines.forEach(function (l, i) {
+        var sz = i ? Math.round(fs * 0.62) : fs, wt = i ? "500 " : "800 ";
+        g.font = wt + sz + "px " + FONTS.sans;
+        while (g.measureText(l).width > maxW && sz > 12) { sz -= 2; g.font = wt + sz + "px " + FONTS.sans; }
+        g.fillText(l, x, y); y += i ? sz * 1.35 : sz * 1.15;
+      });
+      g.restore();
+    }
+    function lock(g, sx, sy, sw, sh, ban, glow) {
+      var bg = g.createLinearGradient(0, sy, 0, sy + sh);
+      bg.addColorStop(0, mix(acc, "#000000", 0.55)); bg.addColorStop(1, "#050608");
+      g.fillStyle = bg; g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "600 " + Math.round(sw * 0.2) + "px " + FONTS.sans; g.fillText("9:41", sx + sw / 2, sy + sh * 0.2);
+      g.font = "500 " + Math.round(sw * 0.045) + "px " + FONTS.sans; g.globalAlpha = 0.75; g.fillText("Acerca el celular", sx + sw / 2, sy + sh * 0.29); g.globalAlpha = 1;
+      // NFC: ondas en la parte de arriba de la pantalla
+      var nx = sx + sw / 2, ny = sy + sh * 0.6;
+      for (var i = 0; i < 3; i++) {
+        g.beginPath(); g.arc(nx, ny, sw * (0.08 + i * 0.07), -Math.PI * 0.8, -Math.PI * 0.2);
+        g.strokeStyle = "rgba(255,255,255," + (0.25 + 0.5 * glow * (1 - i * 0.25)) + ")"; g.lineWidth = sw * 0.018; g.lineCap = "round"; g.stroke();
+      }
+      if (ban > 0) {   // aviso de la tarjeta (como la notificación del NFC)
+        var bw = sw * 0.9, bh = sw * 0.2, bx = sx + (sw - bw) / 2, by = sy + sh * 0.055 - (1 - ban) * sh * 0.08;
+        g.save(); g.globalAlpha = ban;
+        rrPath(g, bx, by, bw, bh, bh * 0.28); g.fillStyle = "rgba(245,246,248,.96)"; g.fill();
+        rrPath(g, bx + bh * 0.18, by + bh * 0.18, bh * 0.64, bh * 0.64, bh * 0.16); g.fillStyle = acc; g.fill();
+        g.textAlign = "left"; g.fillStyle = "#6b7280"; g.font = "600 " + Math.round(bh * 0.2) + "px " + FONTS.sans;
+        g.fillText("NFC · Tarjeta digital", bx + bh * 0.98, by + bh * 0.34);
+        g.fillStyle = "#111318"; g.font = "700 " + Math.round(bh * 0.25) + "px " + FONTS.sans;
+        var tt = title; while (g.measureText(tt).width > bw - bh * 1.15 && tt.length > 4) tt = tt.slice(0, -2);
+        g.fillText(tt === title ? tt : tt + "…", bx + bh * 0.98, by + bh * 0.66);
+        g.restore();
+      }
+    }
+    function page(g, sx, sy, sw, sh, scroll) {
+      var k = sw / pg.width, srcH = sh / k, maxS = Math.max(0, pg.height - srcH), y0 = maxS * scroll;
+      g.fillStyle = pg.bg || "#000"; g.fillRect(sx, sy, sw, sh);
+      g.drawImage(pg, 0, y0, pg.width, Math.min(srcH, pg.height - y0), sx, sy, sw, Math.min(srcH, pg.height - y0) * k);
+    }
+    var f = function (cv, t, total, caption) {
+      // el total es el que eligió el usuario: la parte del celular dura 60 % (entre 4.2 y 7 s) y el giro 3D se acomoda al resto
+      var EX = pageVideoSecs(total), S0 = total - EX;
+      if (t <= S0) { base(cv, t, S0, caption); return; }
+      base(cv, S0, S0, caption ? " " : "");   // el 3D queda quieto en la misma posición
+      var g = cv.getContext("2d"), CW = cv.width, CH = cv.height, u = (t - S0) * 7 / EX, vert = CH > CW;   // u: tiempo en una escena de 7 s
+      var hD = Math.min(CH * (vert ? 0.72 : 0.86), CW * 0.86 / 0.485), cxD = vert ? CW / 2 : CW * 0.68, cyD = vert ? CH * 0.56 : CH * 0.5;
+      var hB = Math.min(CH * (vert ? 0.4 : 0.62), CW * 0.5 / 0.485), rB = -0.32;
+      var px = CW / 2, py = CH * (caption ? 0.6 : 0.52);   // donde está el chip (centro del 3D)
+      var cxB = px + 0.157 * hB, cyB = py + 0.4 * hB, cxS = CW + hB * 0.6, cyS = CH + hB * 0.35;
+      // oscurecer el lado del texto
+      var sh0 = g.createLinearGradient(0, 0, vert ? 0 : CW * 0.55, vert ? CH * 0.22 : 0);
+      sh0.addColorStop(0, "rgba(0,0,0,.55)"); sh0.addColorStop(1, "rgba(0,0,0,0)");
+      if (u < 1.9) {   // el celular se acerca y toca
+        var a = vEase(u / 1.3), bump = u > 1.3 ? Math.sin(clamp((u - 1.3) / 0.6, 0, 1) * Math.PI) * hB * 0.035 : 0;
+        var cx = cxS + (cxB - cxS) * a + bump * Math.sin(-rB), cy = cyS + (cyB - cyS) * a - bump * Math.cos(rB);
+        g.fillStyle = sh0; g.fillRect(0, 0, CW, CH);
+        text(g, CW, CH, ["Acerca tu celular", hand], clamp(u / 0.5, 0, 1));
+        drawPhone(g, cx, cy, hB, rB * a, function (g2, sx, sy, sw, sh) { lock(g2, sx, sy, sw, sh, clamp((u - 1.45) / 0.3, 0, 1), clamp((u - 1.1) / 0.4, 0, 1)); });
+        if (u > 1.1) for (var i = 0; i < 3; i++) {   // onda NFC en el punto de contacto
+          var ph = (u - 1.1) * 1.3 - i * 0.3; if (ph <= 0 || ph >= 1) continue;
+          g.beginPath(); g.arc(px, py, hB * (0.06 + ph * 0.5), 0, Math.PI * 2);
+          g.strokeStyle = ring; g.globalAlpha = (1 - ph) * 0.85; g.lineWidth = Math.max(3, CW * 0.006); g.stroke(); g.globalAlpha = 1;
+        }
+        return;
+      }
+      var b = vEase((u - 1.9) / 1.2);   // pasa al centro y se agranda
+      g.fillStyle = "rgba(5,6,10," + ((vert ? 0.78 : 0.88) * b).toFixed(3) + ")"; g.fillRect(0, 0, CW, CH);
+      if (!vert) { g.save(); g.globalAlpha = b; var lg2 = g.createLinearGradient(0, 0, CW * 0.6, 0); lg2.addColorStop(0, "rgba(5,6,10,.92)"); lg2.addColorStop(0.7, "rgba(5,6,10,.85)"); lg2.addColorStop(1, "rgba(5,6,10,0)"); g.fillStyle = lg2; g.fillRect(0, 0, CW, CH); g.restore(); }
+      var cx2 = cxB + (cxD - cxB) * b, cy2 = cyB + (cyD - cyB) * b, h2 = hB + (hD - hB) * b, r2 = rB * (1 - b);
+      var fade = clamp((u - 2.0) / 0.6, 0, 1), scroll = vEase((u - 3.7) / 2.6);
+      if (u < 3.1) text(g, CW, CH, ["Acerca tu celular", hand], 1 - b);
+      text(g, CW, CH, [d.voz === "per" ? "Se abre mi tarjeta digital" : "Se abre la tarjeta digital", title], clamp((u - 2.4) / 0.6, 0, 1));
+      drawPhone(g, cx2, cy2, h2, r2, function (g2, sx, sy, sw, sh) {
+        if (fade < 1) lock(g2, sx, sy, sw, sh, 1, 1);
+        if (fade > 0) { g2.save(); g2.globalAlpha = fade; page(g2, sx, sy, sw, sh, scroll); g2.restore(); }
+      });
+      if (url && u > 2.6) {   // la dirección debajo del celular (o debajo del texto)
+        g.save(); g.globalAlpha = clamp((u - 2.6) / 0.5, 0, 1);
+        var fs = Math.round(vert ? CW * 0.03 : CH * 0.032), mw = vert ? CW * 0.86 : CW * 0.4; g.font = "600 " + fs + "px " + FONTS.sans;
+        while (g.measureText(url).width > mw && fs > 16) { fs -= 1; g.font = "600 " + fs + "px " + FONTS.sans; }
+        var tw = Math.min(g.measureText(url).width, mw), pw = tw + fs * 1.6, ph2 = fs * 2;
+        var ux = vert ? CW / 2 - pw / 2 : CW * 0.07, uy = vert ? cyD + hD / 2 + CH * 0.018 : CH * 0.58;
+        rrPath(g, ux, uy, pw, ph2, ph2 / 2); g.fillStyle = "rgba(255,255,255,.12)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 2; g.stroke();
+        g.fillStyle = "#ffffff"; g.textAlign = "left"; g.textBaseline = "middle";
+        var uu = url; while (g.measureText(uu).width > tw && uu.length > 6) uu = uu.slice(0, -2);
+        g.fillText(uu === url ? uu : uu + "…", ux + fs * 0.8, uy + ph2 / 2);
+        g.restore();
+      }
+    };
+    return f;
+  }
+  function pageVideoSecs(total) { return clamp(total * 0.6, 4.2, 7); }
   $("s-3dvid").addEventListener("click", function () {
     if (vidBusy || !supReady()) return;
-    startVideo("s", "video-soporte-" + supName(), function () {
+    startVideoPage("s", "video-soporte-" + supName(), function () {
       var tex = renderSupport(Math.min(8, 1400 / Math.max(sup.w, sup.h)), 0);
       return function (cv, t, secs, caption) { videoFrame(cv, tex, t, secs, caption); };
     });
@@ -6865,7 +7080,7 @@
   });
   $("t-3dvid").addEventListener("click", function () {
     if (vidBusy || !card3DOK()) return;
-    startVideo("t", "video-" + card3DName(), function () {
+    startVideoPage("t", "video-" + card3DName(), function () {
       var tex = card3DTex(Math.min(14, 1600 / TPL_SIZES[tpl.size].w)), pose = $("t-3dpose").value, side = tpl.side, spin = pose === "stand" && tex.back;
       return function (cv, t, secs, caption) {
         var a = t / secs;
@@ -7563,6 +7778,7 @@
 
   // ---- Panel ----
   function renderBiz() {
+    try { dcVidOpts(); } catch (e) {}
     if (!biz) return;
     // periodos con datos
     var sel = $("b-month"), cur = sel.value, months = {};
