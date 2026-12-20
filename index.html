@@ -6472,13 +6472,50 @@
     c.save();
     c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); c.closePath(); c.clip();
     c.transform(X[0], Y[0], X[1], Y[1], X[2], Y[2]);
-    c.drawImage(img, 0, 0);
+    var IW = img.width, IH = img.height, mnu = Math.min(u0, u1, u2), mxu = Math.max(u0, u1, u2), mnv = Math.min(v0, v1, v2), mxv = Math.max(v0, v1, v2);
+    var pad = Math.max(4, 0.3 * Math.max(mxu - mnu, mxv - mnv));
+    var bx = Math.max(0, Math.floor(mnu - pad)), by = Math.max(0, Math.floor(mnv - pad)), bw = Math.min(IW, Math.ceil(mxu + pad)) - bx, bh = Math.min(IH, Math.ceil(mxv + pad)) - by;
+    if (bw > 0 && bh > 0) c.drawImage(img, bx, by, bw, bh, bx, by, bw, bh);
     c.restore();
   }
 
   // ---- Piezas compartidas de las maquetas 3D (soporte y tarjeta) ----
+  // Sombra difuminada de polígonos (puntos en px del canvas). Más barata que c.filter = blur sobre todo el canvas:
+  // difumina solo el recuadro de la sombra y, si el radio es grande, a menor resolución (se ve igual y el video no se traba)
+  function softPolys(c, r, list) {
+    var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
+    list.forEach(function (it) { it.pts.forEach(function (p) { mnx = Math.min(mnx, p[0]); mny = Math.min(mny, p[1]); mxx = Math.max(mxx, p[0]); mxy = Math.max(mxy, p[1]); }); });
+    var m = r * 3 + 2, x0 = Math.floor(mnx - m), y0 = Math.floor(mny - m), bw = Math.ceil(mxx + m) - x0, bh = Math.ceil(mxy + m) - y0;
+    if (!(bw > 0 && bh > 0)) return;
+    var f = Math.max(1, r / 4), w = Math.max(1, Math.ceil(bw / f)), h = Math.max(1, Math.ceil(bh / f));
+    var s = softPolys.cv || (softPolys.cv = document.createElement("canvas"));
+    s.width = w; s.height = h;   // medida exacta (también lo deja limpio)
+    var g = s.getContext("2d");
+    g.setTransform(1 / f, 0, 0, 1 / f, -x0 / f, -y0 / f);
+    g.filter = "blur(" + (r / f).toFixed(2) + "px)";
+    list.forEach(function (it) {
+      g.beginPath(); it.pts.forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](p[0], p[1]); }); g.closePath();
+      g.fillStyle = it.fill; g.fill();
+    });
+    g.filter = "none";
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
+    c.drawImage(s, 0, 0, w, h, x0, y0, w * f, h * f);
+    c.restore();
+  }
   function shadeCol(col, f) { return f >= 0 ? mix(col, "#ffffff", f) : mix(col, "#000000", -f); }
+  // La mesa se pinta una vez por medida y tipo y luego se copia (en el video se dibuja 30 veces por segundo)
+  var table3DCache = {};
   function drawTable3D(c, CW, CH, tb) {
+    var key = CW + "x" + CH + "|" + tb, T = table3DCache[key];
+    if (!T) {
+      var ks = Object.keys(table3DCache); if (ks.length >= 4) delete table3DCache[ks[0]];
+      T = table3DCache[key] = document.createElement("canvas"); T.width = CW; T.height = CH;
+      paintTable3D(T.getContext("2d"), CW, CH, tb);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(T, 0, 0);
+  }
+  function paintTable3D(c, CW, CH, tb) {
     var g = c.createLinearGradient(0, 0, 0, CH);
     if (tb === "light") { g.addColorStop(0, "#d9d6d0"); g.addColorStop(1, "#f4f2ee"); }
     else if (tb === "wood") { g.addColorStop(0, "#7a5230"); g.addColorStop(1, "#b07a48"); }
@@ -6510,10 +6547,7 @@
     var CW = c.canvas.width, CH = c.canvas.height;
     function path3(lift, dy) { c.beginPath(); outl.forEach(function (p, i2) { var s2 = scr(F3(p[0], p[1] + (dy || 0), lift)); c[i2 ? "lineTo" : "moveTo"](s2[0], s2[1]); }); c.closePath(); }
     // sombra del sticker sobre la cara
-    c.save();
-    c.filter = "blur(" + Math.max(1, Math.round(k * 0.9)) + "px)";
-    path3(0, tS * 0.9); c.fillStyle = "rgba(0,0,0,.45)"; c.fill();
-    c.restore();
+    softPolys(c, Math.max(1, Math.round(k * 0.9)), [{ pts: outl.map(function (p) { return scr(F3(p[0], p[1] + tS * 0.9, 0)); }), fill: "rgba(0,0,0,.45)" }]);
     // canto del sticker (el corte deja ver el vinil blanco)
     outl.forEach(function (p, i2) {
       var p2 = outl[(i2 + 1) % outl.length], ex = p2[0] - p[0], ey = p2[1] - p[1], el = Math.sqrt(ex * ex + ey * ey) || 1;
@@ -6541,7 +6575,9 @@
     var lg = c.createLinearGradient(qa[0], qa[1], qb[0], qb[1]);
     lg.addColorStop(0, "rgba(255,255,255,.14)"); lg.addColorStop(bp - 0.13, "rgba(255,255,255,.03)");
     lg.addColorStop(bp, "rgba(255,255,255,.24)"); lg.addColorStop(bp + 0.06, "rgba(255,255,255,.03)"); lg.addColorStop(1, "rgba(255,255,255,.07)");
-    c.fillStyle = lg; c.fillRect(0, 0, CW, CH);
+    var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;   // solo el recuadro del sticker (no todo el canvas)
+    outl.forEach(function (p) { var q2 = scr(F3(p[0], p[1], tS)); bx0 = Math.min(bx0, q2[0]); by0 = Math.min(by0, q2[1]); bx1 = Math.max(bx1, q2[0]); by1 = Math.max(by1, q2[1]); });
+    c.fillStyle = lg; c.fillRect(Math.max(0, bx0 - 4), Math.max(0, by0 - 4), Math.min(CW, bx1 + 4) - Math.max(0, bx0 - 4), Math.min(CH, by1 + 4) - Math.max(0, by0 - 4));
     // bisel: luz en el borde de arriba, sombra en el de abajo
     var qt = scr(F3(0, 0, tS)), qd = scr(F3(0, sh, tS)), bv = c.createLinearGradient(qt[0], qt[1], qd[0], qd[1]);
     bv.addColorStop(0, "rgba(255,255,255,.8)"); bv.addColorStop(0.5, "rgba(255,255,255,.1)"); bv.addColorStop(1, "rgba(0,0,0,.3)");
@@ -6596,10 +6632,7 @@
       c.fillStyle = fill; c.fill();
     }
     // sombra
-    c.save();
-    c.filter = "blur(" + Math.round(k * 3) + "px)";
-    poly([P(-W / 2 - 2, 0, 4), P(W / 2 + 2, 0, 4), P(W / 2 + 6, 0, z1 - 8), P(-W / 2 + 6, 0, z1 - 8)], "rgba(0,0,0,.45)");
-    c.restore();
+    softPolys(c, Math.round(k * 3), [{ pts: [P(-W / 2 - 2, 0, 4), P(W / 2 + 2, 0, 4), P(W / 2 + 6, 0, z1 - 8), P(-W / 2 + 6, 0, z1 - 8)].map(scr), fill: "rgba(0,0,0,.45)" }]);
 
     function shade(col, f) { return f >= 0 ? mix(col, "#ffffff", f) : mix(col, "#000000", -f); }
     function depth(pts) { return pts.reduce(function (sm, p) { return sm + cam(p)[2]; }, 0) / pts.length; }
@@ -6743,7 +6776,9 @@
     var cv = document.createElement("canvas"); cv.width = fmt[0]; cv.height = fmt[1];
     var caption = $(p + "-3dvtxt").value.trim();
     frame(cv, 0, secs, caption);
-    var stream = cv.captureStream(30), chunks = [], rec;
+    // captureStream(0) + requestFrame: el video recibe exactamente los cuadros dibujados (a 30 por segundo), sin repetidos ni saltos
+    var stream = cv.captureStream(0), track = stream.getVideoTracks()[0], manual = !!(track && track.requestFrame), chunks = [], rec;
+    if (!manual) stream = cv.captureStream(30);
     try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10000000 }); }
     catch (err) { alert("No se pudo iniciar la grabación: " + err.message); return; }
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -6755,13 +6790,18 @@
         : "Listo. Se descargó en MP4: agrégale música en CapCut, InShot o al subirlo a Instagram o TikTok.";
     };
     vidBusy = true; btn.disabled = true;
-    var t0 = performance.now();
+    var t0 = performance.now(), last = -1e9, FPS = 30;
+    function push() { if (manual) track.requestFrame(); }
     rec.start(500);
     (function loop() {
-      var t = (performance.now() - t0) / 1000;
-      if (t >= secs) { frame(cv, secs, secs, caption); setTimeout(function () { rec.stop(); }, 150); return; }
-      frame(cv, t, secs, caption);
-      btn.textContent = "Grabando... " + Math.ceil(secs - t) + " s";
+      var now = performance.now(), t = (now - t0) / 1000;
+      if (t >= secs) { frame(cv, secs, secs, caption); push(); setTimeout(function () { push(); rec.stop(); }, 150); return; }
+      // a 30 cuadros por segundo (en pantallas de 60–144 Hz no se dibujan cuadros que el video no usa)
+      if (now - last >= 1000 / FPS - 3) {
+        last = now;
+        frame(cv, t, secs, caption); push();
+        var lb = "Grabando... " + Math.ceil(secs - t) + " s"; if (btn.textContent !== lb) btn.textContent = lb;
+      }
       requestAnimationFrame(loop);
     })();
   }
@@ -6840,12 +6880,21 @@
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
   function vEase(x) { x = clamp(x, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  var phoneShadowCv = null;
+  function phoneShadow() {   // sombra de un celular de 400 px de alto, difuminada una sola vez
+    if (phoneShadowCv) return phoneShadowCv;
+    var h = 400, w = h * 0.485, pad = 70, cv = document.createElement("canvas"); cv.width = Math.round(w + 2 * pad); cv.height = h + 2 * pad;
+    var g = cv.getContext("2d"); g.filter = "blur(24px)"; g.fillStyle = "rgba(0,0,0,.6)";
+    rrPath(g, pad, pad, w, h, w * 0.17); g.fill();
+    return (phoneShadowCv = cv);
+  }
   // Celular centrado en (cx, cy), alto h, girado rot (rad); screen(g, sx, sy, sw, sh) dibuja la pantalla (ya recortada)
   function drawPhone(g, cx, cy, h, rot, screen) {
     var w = h * 0.485, r = w * 0.17, b = w * 0.04;
     g.save(); g.translate(cx, cy); g.rotate(rot);
-    g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = h * 0.06; g.shadowOffsetY = h * 0.025;
-    rrPath(g, -w / 2, -h / 2, w, h, r); g.fillStyle = "#0b0c0f"; g.fill(); g.restore();
+    var sp = phoneShadow(), ks = h / 400;   // sombra precalculada (el blur en vivo es lento)
+    g.drawImage(sp, -sp.width / 2 * ks, -sp.height / 2 * ks + h * 0.025, sp.width * ks, sp.height * ks);
+    rrPath(g, -w / 2, -h / 2, w, h, r); g.fillStyle = "#0b0c0f"; g.fill();
     var fr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
     fr.addColorStop(0, "#8a8f97"); fr.addColorStop(0.45, "#2b2e34"); fr.addColorStop(1, "#767b84");
     rrPath(g, -w / 2, -h / 2, w, h, r); g.strokeStyle = fr; g.lineWidth = w * 0.02; g.stroke();
@@ -6909,12 +6958,17 @@
       g.fillStyle = pg.bg || "#000"; g.fillRect(sx, sy, sw, sh);
       g.drawImage(pg, 0, y0, pg.width, Math.min(srcH, pg.height - y0), sx, sy, sw, Math.min(srcH, pg.height - y0) * k);
     }
+    var frozen = null, frozenKey = "", layer = null, layerKey = "";
+    function copyOf(cv) { var o = document.createElement("canvas"); o.width = cv.width; o.height = cv.height; o.getContext("2d").drawImage(cv, 0, 0); return o; }
     var f = function (cv, t, total, caption) {
       // el total es el que eligió el usuario: la parte del celular dura 60 % (entre 4.2 y 7 s) y el giro 3D se acomoda al resto
       var EX = pageVideoSecs(total), S0 = total - EX;
       if (t <= S0) { base(cv, t, S0, caption); return; }
-      base(cv, S0, S0, caption ? " " : "");   // el 3D queda quieto en la misma posición
       var g = cv.getContext("2d"), CW = cv.width, CH = cv.height, u = (t - S0) * 7 / EX, vert = CH > CW;   // u: tiempo en una escena de 7 s
+      var key = CW + "x" + CH + "|" + S0 + "|" + caption;
+      if (u >= 3.1 && layer && layerKey === key) { drawFinal(g, layer); return; }   // final: capa fija + la página que baja
+      if (!frozen || frozenKey !== key) { base(cv, S0, S0, caption ? " " : ""); frozen = copyOf(cv); frozenKey = key; }   // el 3D queda quieto: se dibuja una sola vez
+      else g.drawImage(frozen, 0, 0);
       var hD = Math.min(CH * (vert ? 0.72 : 0.86), CW * 0.86 / 0.485), cxD = vert ? CW / 2 : CW * 0.68, cyD = vert ? CH * 0.56 : CH * 0.5;
       var hB = Math.min(CH * (vert ? 0.4 : 0.62), CW * 0.5 / 0.485), rB = -0.32;
       var px = CW / 2, py = CH * (caption ? 0.6 : 0.52);   // donde está el chip (centro del 3D)
@@ -6941,8 +6995,10 @@
       var cx2 = cxB + (cxD - cxB) * b, cy2 = cyB + (cyD - cyB) * b, h2 = hB + (hD - hB) * b, r2 = rB * (1 - b);
       var fade = clamp((u - 2.0) / 0.6, 0, 1), scroll = vEase((u - 3.7) / 2.6);
       if (u < 3.1) text(g, CW, CH, ["Acerca tu celular", hand], 1 - b);
-      text(g, CW, CH, [d.voz === "per" ? "Se abre mi tarjeta digital" : "Se abre la tarjeta digital", title], clamp((u - 2.4) / 0.6, 0, 1));
+      text(g, CW, CH, ["Se abre la tarjeta digital", title], clamp((u - 2.4) / 0.6, 0, 1));
+      var fin = u >= 3.1;   // desde aquí todo queda quieto menos la página: se guarda la capa sin la pantalla
       drawPhone(g, cx2, cy2, h2, r2, function (g2, sx, sy, sw, sh) {
+        if (fin) { g2.fillStyle = pg.bg || "#000"; g2.fillRect(sx, sy, sw, sh); return; }
         if (fade < 1) lock(g2, sx, sy, sw, sh, 1, 1);
         if (fade > 0) { g2.save(); g2.globalAlpha = fade; page(g2, sx, sy, sw, sh, scroll); g2.restore(); }
       });
@@ -6958,6 +7014,17 @@
         g.fillText(uu === url ? uu : uu + "…", ux + fs * 0.8, uy + ph2 / 2);
         g.restore();
       }
+      if (fin) {   // pantalla del celular quieto en el centro (sin giro)
+        var w = hD * 0.485, bz = w * 0.04, scr = { x: cxD - w / 2 + bz, y: cyD - hD / 2 + bz, w: w - 2 * bz, h: hD - 2 * bz, r: w * 0.17 - bz };
+        layer = copyOf(cv); layer.scr = scr; layer.u0 = u; layerKey = key;
+        drawFinal(g, layer);
+      }
+      function drawFinal(g2, L) {
+        var q = L.scr, sc = vEase((u - 3.7) / 2.6);
+        g2.drawImage(L, 0, 0);
+        g2.save(); rrPath(g2, q.x, q.y, q.w, q.h, q.r); g2.clip(); page(g2, q.x, q.y, q.w, q.h, sc); g2.restore();
+        rrPath(g2, q.x + q.w / 2 - q.w * 0.15, q.y + q.w * 0.035, q.w * 0.3, q.w * 0.085, q.w * 0.0425); g2.fillStyle = "#000"; g2.fill();   // isla de la cámara
+      }
     };
     return f;
   }
@@ -6965,7 +7032,7 @@
   $("s-3dvid").addEventListener("click", function () {
     if (vidBusy || !supReady()) return;
     startVideoPage("s", "video-soporte-" + supName(), function () {
-      var tex = renderSupport(Math.min(8, 1400 / Math.max(sup.w, sup.h)), 0);
+      var tex = renderSupport(Math.min(8, 1000 / Math.max(sup.w, sup.h)), 0);   // ~1.7× lo que ocupa en el video: nítido y más liviano
       return function (cv, t, secs, caption) { videoFrame(cv, tex, t, secs, caption); };
     });
   });
@@ -7027,14 +7094,12 @@
     var baseOut = stickerOutline(BW, BH, r0, circ);
     function LB(p, h) { return L(p[0] - BW / 2, BH / 2 - p[1], h); }
     // sombras en la mesa
-    c.save();
-    c.filter = "blur(" + Math.max(2, Math.round(k * (pose === "flat" ? 1.4 : 2.6))) + "px)";
-    if (pose === "flat") poly(baseOut.map(function (p) { var q = LB(p, 0); return [q[0] + 1, 0, q[2] + 1.6]; }), "rgba(0,0,0,.5)");
-    else {
-      poly([[-BW / 2, 0, 2], [BW / 2, 0, 2], [BW / 2 + 4, 0, -BH * 0.5], [-BW / 2 + 4, 0, -BH * 0.5]], "rgba(0,0,0,.28)");
-      poly([[-blk.w / 2 - 1, 0, blk.d / 2 + 1.5], [blk.w / 2 + 1, 0, blk.d / 2 + 1.5], [blk.w / 2 + 2, 0, -blk.d / 2 - 2], [-blk.w / 2 - 1, 0, -blk.d / 2 - 2]], "rgba(0,0,0,.35)");
-    }
-    c.restore();
+    var shR = Math.max(2, Math.round(k * (pose === "flat" ? 1.4 : 2.6)));
+    if (pose === "flat") softPolys(c, shR, [{ pts: baseOut.map(function (p) { var q = LB(p, 0); return scr([q[0] + 1, 0, q[2] + 1.6]); }), fill: "rgba(0,0,0,.5)" }]);
+    else softPolys(c, shR, [
+      { pts: [[-BW / 2, 0, 2], [BW / 2, 0, 2], [BW / 2 + 4, 0, -BH * 0.5], [-BW / 2 + 4, 0, -BH * 0.5]].map(scr), fill: "rgba(0,0,0,.28)" },
+      { pts: [[-blk.w / 2 - 1, 0, blk.d / 2 + 1.5], [blk.w / 2 + 1, 0, blk.d / 2 + 1.5], [blk.w / 2 + 2, 0, -blk.d / 2 - 2], [-blk.w / 2 - 1, 0, -blk.d / 2 - 2]].map(scr), fill: "rgba(0,0,0,.35)" }
+    ]);
 
     var LGT = [-0.32, 0.82, 0.48];
     function lit(v) { return v[0] * LGT[0] + v[1] * LGT[1] + v[2] * LGT[2]; }
@@ -7109,7 +7174,7 @@
   $("t-3dvid").addEventListener("click", function () {
     if (vidBusy || !card3DOK()) return;
     startVideoPage("t", "video-" + card3DName(), function () {
-      var tex = card3DTex(Math.min(14, 1600 / TPL_SIZES[tpl.size].w)), pose = $("t-3dpose").value, side = tpl.side, spin = pose === "stand" && tex.back;
+      var tex = card3DTex(Math.min(14, 1100 / TPL_SIZES[tpl.size].w)), pose = $("t-3dpose").value, side = tpl.side, spin = pose === "stand" && tex.back;
       return function (cv, t, secs, caption) {
         var a = t / secs;
         if (spin) renderCard3D({ cv: cv, tex: tex, pose: pose, side: "front", yaw: -25 + 360 * (0.5 - 0.5 * Math.cos(a * Math.PI)), zoom: 1 + 0.05 * Math.sin(a * Math.PI), caption: caption });   // vuelta completa: frente, reverso y frente
