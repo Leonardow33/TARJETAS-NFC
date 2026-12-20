@@ -1888,7 +1888,10 @@
         <div class="opts">
           <div class="field"><label for="dc-accent">Color de acento</label><input type="color" id="dc-accent" value="#d9b45b"></div>
           <div class="field"><label for="dc-theme">Fondo</label><select id="dc-theme"><option value="dark">Oscuro</option><option value="light">Claro (gris suave)</option><option value="white">Blanco</option></select></div>
+          <div class="field"><label for="dc-style">Estilo</label><select id="dc-style"></select></div>
+          <div class="field"><label for="dc-voz">Los botones dicen</label><select id="dc-voz"><option value="neg">Como negocio: Escríbenos, Síguenos</option><option value="per">Como persona: Escríbeme, Sígueme</option></select></div>
         </div>
+        <p class="note" id="dc-stylenote" style="margin-top:4px"></p>
         <div class="opts" id="dc-fields"></div>
         <p class="note" style="margin-top:12px">Los campos vacíos no se muestran. Se guarda solo. Si ya grabaste el link en un chip, <b>no cambies la dirección</b>.</p>
         <button class="btn ghost" id="dc-del" style="margin-top:10px;width:auto">Quitar tarjeta digital</button>
@@ -8875,9 +8878,31 @@
     return "";
   }
   function dcURL(card) { var b = siteBase(); return b && card && card.slug ? b + "/" + card.slug + "/" : ""; }
+  // Estilos de la tarjeta digital: al elegir uno se pone su color de acento (y su fondo, si lo fija); luego se puede cambiar
+  var DC_STYLES = {
+    clasico: { name: "Clásico", accent: "#d9b45b", note: "Tarjetas redondeadas con íconos de colores. Sirve para cualquier negocio." },
+    tinta: { name: "Tinta: dark (tatuajes, rock, barbería)", accent: "#b3122e", theme: "dark", note: "Negro con grano, letras serif en mayúsculas, bordes rectos e íconos en un solo tono. El fondo siempre es oscuro." },
+    neon: { name: "Neón (urbano, gamer, eventos)", accent: "#22d3ee", theme: "dark", note: "Fondo casi negro con brillo de neón en el color de acento. El fondo siempre es oscuro." },
+    elegante: { name: "Elegante (abogados, spa, joyería)", accent: "#a8834a", theme: "light", note: "Títulos con serif, líneas finas e íconos con contorno del color de acento." },
+    minimal: { name: "Minimal (limpio, profesional)", accent: "#15171c", theme: "white", note: "Sin brillos ni colores de marca: íconos con contorno y mucho aire." }
+  };
+  var DC_STYLE_ORDER = ["clasico", "tinta", "neon", "elegante", "minimal"];
+  var DC_WAMSG = { neg: "Hola, te escribo desde su tarjeta digital", per: "Hola, te escribo desde tu tarjeta digital" };
+  // Textos de los botones según quién habla: negocio (nosotros) o persona (yo)
+  function dcTxt(per) {
+    return per ? { rev: "Déjame tu reseña", wa: "Escríbeme", follow: "Sígueme", li: "Mi perfil", menu: "Portafolio", menuSub: "Mira mi trabajo" }
+               : { rev: "Déjanos tu reseña", wa: "Escríbenos", follow: "Síguenos", li: "Perfil", menu: "Menú", menuSub: "Ver la carta" };
+  }
+  // @usuario a partir del usuario o del link (instagram.com/usuario, tiktok.com/@usuario)
+  function dcAt(v) {
+    v = String(v || "").trim(); if (!v) return "";
+    if (/^@?[\w.]+$/.test(v)) return "@" + v.replace(/^@/, "");
+    var m = v.match(/(?:instagram\.com|tiktok\.com|facebook\.com)\/@?([\w.]+)\/?(?:[?#].*)?$/i);
+    return m && !/^(p|reel|profile\.php|share)$/i.test(m[1]) ? "@" + m[1] : "";
+  }
   function dcDefaults(c) {
-    return { on: true, slug: dcSlugUnique(slugify(c.nombre), c.id), titulo: c.nombre, sub: "", desc: "", wa: c.tel || "", tel: c.tel || "",
-      wamsg: "Hola, te escribo desde su tarjeta digital", email: "", web: "", resenas: c.link || "", menu: "", ig: "", fb: "", tt: "", li: "",
+    return { on: true, slug: dcSlugUnique(slugify(c.nombre), c.id), titulo: c.nombre, sub: "", desc: "", wa: c.tel || "", tel: c.tel || "", style: "clasico", voz: "neg",
+      wamsg: DC_WAMSG.neg, email: "", web: "", resenas: c.link || "", menu: "", ig: "", fb: "", tt: "", li: "",
       dir: c.dir || "", maps: "", horario: "", accent: "#d9b45b", theme: "dark", logobg: true, logo: false };
   }
   // Teléfono a formato internacional (+51 si es de Perú)
@@ -8902,21 +8927,25 @@
   // o: { logo (dataURL), vcf (archivo), vcfName, url, foot, home }
   function dcHTML(d, o) {
     o = o || {};
-    var white = d.theme === "white", dark = d.theme !== "light" && !white, a = /^#[0-9a-f]{6}$/i.test(d.accent || "") ? d.accent : "#d9b45b";
+    var st = DC_STYLES[d.style] ? d.style : "clasico", forceDark = st === "tinta" || st === "neon";
+    var white = !forceDark && d.theme === "white", dark = forceDark || (d.theme !== "light" && !white), a = /^#[0-9a-f]{6}$/i.test(d.accent || "") ? d.accent : "#d9b45b";
+    var TX = dcTxt(d.voz === "per");
     var a2 = mix(a, dark ? "#ffffff" : "#000000", 0.28), onA = dcInk(a), ac = hex2rgb(a).join(",");
     var P = dark ? { bg: "#0b0e14", card: "#121722", line: "#232b3a", ink: "#f2f4f8", muted: "#9aa4b6", soft: "rgba(255,255,255,.035)", ph: "#2d3a52", tt: "#000" }
                  : { bg: white ? "#ffffff" : "#eef0f4", card: "#ffffff", line: "#e2e5eb", ink: "#15171c", muted: "#5d6575", soft: "#f6f7f9", ph: "#3c4a66", tt: "#111" };
+    if (st === "tinta") P = { bg: "#060606", card: "#0c0c0c", line: "#242424", ink: "#ece8df", muted: "#8f8a80", soft: "rgba(255,255,255,.02)", ph: "#1a1a1a", tt: "#000" };
+    if (st === "neon") P = { bg: "#07060d", card: "#0e0c18", line: "rgba(" + hex2rgb(a).join(",") + ",.28)", ink: "#f4f2ff", muted: "#a59fc0", soft: "rgba(255,255,255,.03)", ph: "#2a2440", tt: "#000" };
     var B = [];
     function btn(href, ico, cls, label, sub, ext, wide, dl) { B.push({ href: href, ico: ico, cls: cls, label: label, sub: sub, ext: ext, wide: wide, dl: dl }); }
     var wa = dcPhone(d.wa), tel = dcPhone(d.tel), ig = String(d.ig || "").trim(), tt = String(d.tt || "").trim();
-    if (d.resenas) btn(qrURL(d.resenas), "star", "acc", "Déjanos tu reseña", "en Google ★★★★★", true, true);
-    if (wa) btn("https://wa.me/" + wa.replace(/\D/g, "") + (d.wamsg ? "?text=" + encodeURIComponent(d.wamsg) : ""), "wa", "i-wa", "WhatsApp", "Escríbenos", true);
+    if (d.resenas) btn(qrURL(d.resenas), "star", "acc", TX.rev, "en Google ★★★★★", true, true);
+    if (wa) btn("https://wa.me/" + wa.replace(/\D/g, "") + (d.wamsg ? "?text=" + encodeURIComponent(d.wamsg) : ""), "wa", "i-wa", "WhatsApp", TX.wa, true);
     if (tel) btn("tel:" + tel, "ph", "i-ph", "Llamar", d.tel, false);
-    if (ig) btn(dcHandle(ig, "https://www.instagram.com/"), "ig", "i-ig", "Instagram", /^@?[\w.]+$/.test(ig) ? "@" + ig.replace(/^@/, "") : "Síguenos", true);
-    if (d.fb) btn(dcHandle(d.fb, "https://www.facebook.com/"), "fb", "i-fb", "Facebook", "Síguenos", true);
-    if (tt) btn(dcHandle(tt, "https://www.tiktok.com/", true), "tt", "i-tt", "TikTok", /^@?[\w.]+$/.test(tt) ? "@" + tt.replace(/^@/, "") : "Síguenos", true);
-    if (d.li) btn(dcHandle(d.li, "https://www.linkedin.com/in/"), "li", "i-li", "LinkedIn", "Perfil", true);
-    if (d.menu) btn(qrURL(d.menu), "menu", "i-mn", "Menú", "Ver la carta", true);
+    if (ig) btn(dcHandle(ig, "https://www.instagram.com/"), "ig", "i-ig", "Instagram", dcAt(ig) || TX.follow, true);
+    if (d.fb) btn(dcHandle(d.fb, "https://www.facebook.com/"), "fb", "i-fb", "Facebook", TX.follow, true);
+    if (tt) btn(dcHandle(tt, "https://www.tiktok.com/", true), "tt", "i-tt", "TikTok", dcAt(tt) || TX.follow, true);
+    if (d.li) btn(dcHandle(d.li, "https://www.linkedin.com/in/"), "li", "i-li", "LinkedIn", TX.li, true);
+    if (d.menu) btn(qrURL(d.menu), "menu", "i-mn", TX.menu, TX.menuSub, true);
     if (d.web) btn(qrURL(d.web), "web", "i-web", "Página web", String(d.web).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), true);
     if (dcMail(d.email)) btn("mailto:" + dcMail(d.email), "mail", "i-ml", "Correo", dcMail(d.email), false);
     var maps = d.maps ? qrURL(d.maps) : d.dir ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.dir) : "";
@@ -8959,13 +8988,56 @@
       ".btn.acc{background:linear-gradient(135deg,var(--a2),var(--a));color:var(--on);border:0;justify-content:center;text-align:center}.btn.acc small{color:var(--on);opacity:.75}.btn.acc .ico{background:rgba(0,0,0,.12);color:var(--on);width:36px;height:36px}\n" +
       ".info{display:flex;gap:8px;align-items:flex-start;justify-content:center;color:var(--muted);font-size:.86rem;line-height:1.45;margin:14px 0 0}.info svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--a)}.info+.info{margin-top:6px}\n" +
       ".foot{text-align:center;color:var(--muted);opacity:.75;font-size:.75rem;margin-top:18px}.foot a{color:inherit}\n" +
-      "@media (max-width:380px){.btn{gap:8px;padding:10px;font-size:.9rem}.ico{width:34px;height:34px;border-radius:10px}.ico svg{width:19px;height:19px}}\n@media (max-width:300px){.actions{grid-template-columns:1fr}}\n</style>\n</head>\n<body>\n<main>\n<section class=\"card\">\n" + avatar + "\n" +
+      "@media (max-width:380px){.btn{gap:8px;padding:10px;font-size:.9rem}.ico{width:34px;height:34px;border-radius:10px}.ico svg{width:19px;height:19px}}\n@media (max-width:300px){.actions{grid-template-columns:1fr}}\n" +
+      dcStyleCSS(st, ac, dark) + "</style>\n</head>\n<body>\n<main>\n<section class=\"card\">\n" + avatar + "\n" +
       "<h1>" + dcEsc(title) + "</h1>\n" + (d.sub ? '<p class="role">' + dcEsc(d.sub) + "</p>\n" : "") + (d.desc ? '<p class="tag">' + dcEsc(d.desc) + "</p>\n" : "") +
       (B.length ? '<nav class="actions" aria-label="Contacto">\n' + B.map(function (b, i) {
         return '<a class="btn' + (b.wide ? " wide" : "") + (b.cls === "acc" ? " acc" : "") + '" href="' + dcEsc(b.href) + '"' + (b.ext ? ' target="_blank" rel="noopener"' : "") + (b.dl ? ' download="' + dcEsc(b.dl) + '"' : "") +
           ' style="animation-delay:' + (0.06 + i * 0.05).toFixed(2) + 's"><span class="ico ' + (b.cls === "acc" ? "" : b.cls) + '">' + DC_ICO[b.ico] + "</span><span>" + dcEsc(b.label) + (b.sub ? "<small>" + dcEsc(b.sub) + "</small>" : "") + "</span></a>";
       }).join("\n") + "\n</nav>\n" : "") + info.join("\n") +
       "\n</section>\n" + (o.foot ? '<p class="foot">' + o.foot + "</p>\n" : "") + "</main>\n</body>\n</html>\n";
+  }
+  // CSS extra de cada estilo (va después del base y lo pisa). ac = acento en "r,g,b"
+  function dcStyleCSS(st, ac, dark) {
+    var serif = "font-family:Georgia,\"Times New Roman\",serif;";
+    if (st === "tinta") {
+      var grain = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>");
+      return "body{background:url(\"" + grain + "\"),radial-gradient(700px 420px at 50% -5%,rgba(" + ac + ",.13),transparent 65%),radial-gradient(circle at 50% 50%,transparent 40%,rgba(0,0,0,.65)),#060606}\n" +
+        ".card{border-radius:6px;background:linear-gradient(180deg,#111 0,#0a0a0a 100%);border-color:#1e1e1e;box-shadow:0 40px 80px rgba(0,0,0,.75)}\n" +
+        ".card::before{height:2px;background:var(--a)}.card::after{content:\"\";position:absolute;inset:9px;border:1px solid rgba(255,255,255,.06);border-radius:3px;pointer-events:none}\n" +
+        ".avatar{background:#0a0a0a;box-shadow:0 0 0 1px #2c2c2c,0 0 0 7px #0c0c0c,0 0 0 8px var(--a),0 18px 36px rgba(0,0,0,.6)}\n" +
+        "h1{" + serif + "text-transform:uppercase;letter-spacing:.14em;font-weight:400;font-size:1.5rem;margin-bottom:10px}\n" +
+        ".role{text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:700;color:var(--a2);line-height:1.6}.tag{font-style:italic}\n" +
+        ".btn{border-radius:4px;background:transparent;border-color:#222}.btn:hover,.btn:focus-visible{border-color:var(--a)}\n" +
+        ".ico,.ico[class]{border-radius:3px;background:#151515;color:var(--ink);box-shadow:inset 0 0 0 1px #2a2a2a}.btn:hover .ico{color:var(--a)}\n" +
+        ".btn.acc{background:var(--a);border-radius:4px;text-transform:uppercase;letter-spacing:.14em;font-size:.8rem}.btn.acc .ico{box-shadow:none;background:rgba(0,0,0,.18);color:var(--on)}\n" +
+        ".info svg{color:var(--a)}.foot{letter-spacing:.08em;text-transform:uppercase;font-size:.66rem}\n";
+    }
+    if (st === "neon") {
+      return "body{background:radial-gradient(600px 380px at 15% 0%,rgba(" + ac + ",.22),transparent 60%),radial-gradient(520px 360px at 100% 100%,rgba(" + ac + ",.14),transparent 60%),#07060d}\n" +
+        ".card{border-color:rgba(" + ac + ",.5);box-shadow:0 0 0 1px rgba(" + ac + ",.25),0 0 42px rgba(" + ac + ",.28),0 30px 60px rgba(0,0,0,.6)}\n" +
+        ".card::before{background:var(--a);height:2px;box-shadow:0 0 14px var(--a)}\n" +
+        ".avatar{background:#0b0a14;box-shadow:0 0 0 2px var(--a),0 0 24px rgba(" + ac + ",.7),0 0 60px rgba(" + ac + ",.3)}\n" +
+        "h1{text-transform:uppercase;letter-spacing:.08em;text-shadow:0 0 10px rgba(" + ac + ",.85),0 0 28px rgba(" + ac + ",.45)}.role{color:var(--a);text-shadow:0 0 8px rgba(" + ac + ",.6)}\n" +
+        ".btn{border-color:rgba(" + ac + ",.25)}.btn:hover,.btn:focus-visible{border-color:var(--a);box-shadow:0 0 18px rgba(" + ac + ",.45)}\n" +
+        ".btn.acc{background:var(--a);box-shadow:0 0 26px rgba(" + ac + ",.6)}\n";
+    }
+    if (st === "elegante") {
+      return (dark ? "" : "body{background:var(--bg)}\n") +
+        ".card{border-radius:14px}.card::before{inset:0 32% auto 32%;height:2px;background:var(--a)}\n" +
+        ".avatar{box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--a),0 14px 30px rgba(0,0,0,.18)}\n" +
+        "h1{" + serif + "font-weight:400;font-size:1.85rem;letter-spacing:.01em}.role{" + serif + "font-style:italic;font-weight:400;font-size:1.02rem}\n" +
+        ".btn{border-radius:12px;background:transparent}.ico,.ico[class]{border-radius:50%;background:transparent;color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}\n" +
+        ".btn.acc{border-radius:999px;background:var(--a)}.btn.acc .ico{box-shadow:none}\n";
+    }
+    if (st === "minimal") {
+      return "body{background:var(--bg)}\n.card{box-shadow:none;border-radius:18px}.card::before{display:none}\n" +
+        ".avatar{box-shadow:0 0 0 1px var(--line);background:" + (dark ? "#141922" : "#f6f7f9") + "}\n" +
+        "h1{font-weight:650;letter-spacing:-.02em}.role{color:var(--muted)}\n" +
+        ".btn{background:transparent}.ico,.ico[class]{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}\n" +
+        ".btn.acc{background:var(--a)}.btn.acc .ico{box-shadow:none}\n";
+    }
+    return "";
   }
   // Contacto para "Guardar contacto" (vCard 3.0; la foto va en JPEG pequeño)
   function vcEsc(v) { return String(v || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -9112,7 +9184,14 @@
       return '<div class="field' + (f[3] ? " wide" : "") + '"><label for="dc-f-' + f[0] + '">' + f[1] + '</label><input type="' + f[2] + '" id="dc-f-' + f[0] + '" data-dk="' + f[0] + '" maxlength="' + (f[2] === "url" ? 400 : 160) + '" placeholder="' + bizEsc(f[4]) + '"></div>';
     }).join("");
   })();
+  $("dc-style").innerHTML = DC_STYLE_ORDER.map(function (k) { return '<option value="' + k + '">' + DC_STYLES[k].name + "</option>"; }).join("");
   function dcCard() { return dcCli && dcCli.card; }
+  function dcStyleUI(d) {
+    var st = DC_STYLES[d.style] ? d.style : "clasico";
+    $("dc-style").value = st; $("dc-voz").value = d.voz === "per" ? "per" : "neg";
+    $("dc-theme").disabled = st === "tinta" || st === "neon";
+    $("dc-stylenote").textContent = DC_STYLES[st].note;
+  }
   function dcOpen(cid) {
     var c = bizCli(cid); if (!c) return;
     if (!c.card) { c.card = dcDefaults(c); saveBiz(); }
@@ -9122,6 +9201,7 @@
     $("dc-on").checked = !!d.on; $("dc-slug").value = d.slug; $("dc-logobg").checked = d.logobg !== false;
     $("dc-accent").value = /^#[0-9a-f]{6}$/i.test(d.accent || "") ? d.accent : "#d9b45b"; $("dc-theme").value = d.theme === "light" || d.theme === "white" ? d.theme : "dark";
     DC_FIELDS.forEach(function (f) { if (f[0] !== "#") $("dc-f-" + f[0]).value = d[f[0]] || ""; });
+    dcStyleUI(d);
     $("dc").classList.remove("hidden"); document.body.style.overflow = "hidden";
     dcSync(); dcPreview(true);
     dcLogoLoad(c, function () { if (dcCli === c) { dcSync(); dcPreview(true); } });
@@ -9152,6 +9232,20 @@
   $("dc-logobg").addEventListener("change", function () { var d = dcCard(); if (d) { d.logobg = $("dc-logobg").checked; saveBiz(); dcPreview(true); } });
   $("dc-accent").addEventListener("input", function () { var d = dcCard(); if (d) { d.accent = $("dc-accent").value; saveBiz(); dcPreview(); } });
   $("dc-theme").addEventListener("change", function () { var d = dcCard(); if (d) { d.theme = $("dc-theme").value; saveBiz(); dcPreview(true); } });
+  $("dc-style").addEventListener("change", function () {
+    var d = dcCard(); if (!d) return;
+    var S = DC_STYLES[$("dc-style").value]; d.style = $("dc-style").value;
+    if (S.accent) { d.accent = S.accent; $("dc-accent").value = S.accent; }
+    if (S.theme) { d.theme = S.theme; $("dc-theme").value = S.theme; }
+    dcStyleUI(d); saveBiz(); dcPreview(true);
+  });
+  $("dc-voz").addEventListener("change", function () {
+    var d = dcCard(); if (!d) return;
+    var v = $("dc-voz").value, old = v === "per" ? "neg" : "per";
+    d.voz = v;
+    if (!d.wamsg || d.wamsg === DC_WAMSG[old]) { d.wamsg = DC_WAMSG[v]; $("dc-f-wamsg").value = d.wamsg; }
+    saveBiz(); dcPreview(true);
+  });
   $("dc-slug").addEventListener("change", function () {
     var d = dcCard(); if (!d) return;
     var sl = slugify($("dc-slug").value);
