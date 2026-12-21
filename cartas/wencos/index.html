@@ -52,6 +52,16 @@
   .hbtn.main { background: var(--yellow); color: #111; box-shadow: 0 10px 24px rgba(255,196,12,.35); }
   .hbtn.wa { background: var(--green); color: #fff; box-shadow: 0 10px 24px rgba(37,211,102,.35); }
   .hbtn svg { width: 18px; height: 18px; }
+  .hbtn.rev { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+  .hbtn.rev span { color: var(--yellow); }
+  .review { display: flex; align-items: center; gap: 12px; margin-top: 30px; text-decoration: none; background: #fff; color: #111; border-radius: 20px; padding: 14px 16px; box-shadow: 0 12px 28px rgba(0,0,0,.4); }
+  .review .g { width: 44px; height: 44px; border-radius: 50%; background: #f1f3f4; display: grid; place-items: center; flex: none; }
+  .review .g svg { width: 24px; height: 24px; }
+  .review .rt { flex: 1; min-width: 0; line-height: 1.2; }
+  .review .rt b { display: block; font-size: 1.3rem; }
+  .review .rt small { color: #5f6368; font-size: .84rem; }
+  .review .stars { color: #fbbc05; font-size: 1.15rem; letter-spacing: 1px; white-space: nowrap; }
+  @media (max-width: 380px) { .review .stars { display: none; } }
 
   /* ---- Barra: buscador y categorías ---- */
   .bar { position: sticky; top: 0; z-index: 20; background: rgba(13,13,15,.93); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 10px 0 8px; }
@@ -132,6 +142,7 @@
   .hours td { padding: 6px 0; border-bottom: 1px solid var(--line); }
   .hours td:last-child { text-align: right; color: var(--muted); }
   .hours tr.today td { color: var(--yellow); font-weight: 700; }
+  .hours td.hnote { text-align: left !important; border: 0; padding-top: 10px; font-size: .8rem; color: var(--muted); }
   .infobox p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
   .ibtns { display: flex; gap: 8px; flex-wrap: wrap; }
   .ibtn { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font-weight: 700; font-size: .88rem; }
@@ -213,6 +224,7 @@
   <div class="status" id="h-status" hidden><i></i><span></span></div>
   <div class="hero-actions">
     <a class="hbtn main" href="#carta">Ver la carta</a>
+    <a class="hbtn rev" id="h-rev" hidden target="_blank" rel="noopener"><span aria-hidden="true">★</span> Califícanos</a>
     <a class="hbtn wa" id="h-wa" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>
       Pedir por WhatsApp
@@ -233,6 +245,12 @@
 <main class="wrap">
   <div id="menu"></div>
   <p class="empty" id="empty">No encontramos eso. Prueba con otra palabra.</p>
+
+  <a class="review rv" id="rev" hidden target="_blank" rel="noopener">
+    <span class="g" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#ea4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285f4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#fbbc05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z"/><path fill="#34a853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></span>
+    <span class="rt"><b class="disp">¿Te gustó? Califícanos</b><small>Tu opinión en Google nos ayuda mucho</small></span>
+    <span class="stars" aria-hidden="true">★★★★★</span>
+  </a>
 
   <section class="infobox rv" id="info" hidden>
     <div class="cols" id="info-cols">
@@ -293,18 +311,22 @@ var CARTA = {
   whatsapp: "51910236424",              // EDITAR: WhatsApp Business que recibe los pedidos (51 + número)
   saludo: "Hola Wencos, quiero hacer un pedido",
   telefono: "",                          // EDITAR: "+51…" para el botón Llamar (vacío = no sale)
-  instagram: "",                         // EDITAR: link de Instagram (vacío = no sale)
-  direccion: "",                         // EDITAR: dirección del local (vacío = no sale la ubicación)
-  mapa: "",                              // EDITAR: link de Google Maps
-  // EDITAR: horario en horas de 24, de lunes a domingo; null = no se muestra ni el horario ni "abierto/cerrado"
-  horario: null,
-  /* ejemplo:
+  instagram: "",                         // EDITAR: link de Instagram (vacío = no sale; aún no tienen)
+  direccion: "Av. Angélica Gamarra, Los Olivos, Lima", // EDITAR: dirección del local
+  mapa: "https://maps.app.goo.gl/9Lf4wEkAJyKuPo3eA",   // EDITAR: link de Google Maps
+  resenas: "https://g.page/r/Ca4aUryQke4uEBM/review",  // EDITAR: link para calificarlos en Google (vacío = no sale)
+  // EDITAR: horario en horas de 24, de lunes a domingo (si cierra después de medianoche, p. ej. 17:00 a 02:00, sigue abierto de madrugada)
+  // null = no se muestra ni el horario ni "abierto/cerrado"
   horario: [
-    { dia: "Lunes", abre: "12:00", cierra: "23:00" }, { dia: "Martes", abre: "12:00", cierra: "23:00" },
-    { dia: "Miércoles", abre: "12:00", cierra: "23:00" }, { dia: "Jueves", abre: "12:00", cierra: "23:00" },
-    { dia: "Viernes", abre: "12:00", cierra: "00:00" }, { dia: "Sábado", abre: "12:00", cierra: "00:00" },
-    { dia: "Domingo", abre: "12:00", cierra: "22:00" }
-  ], */
+    { dia: "Lunes",     abre: "17:00", cierra: "02:00" },
+    { dia: "Martes",    abre: "17:00", cierra: "02:00" },
+    { dia: "Miércoles", abre: "17:00", cierra: "02:00" },
+    { dia: "Jueves",    abre: "17:00", cierra: "02:00" },
+    { dia: "Viernes",   abre: "17:00", cierra: "02:00" },
+    { dia: "Sábado",    abre: "17:00", cierra: "02:00" },
+    { dia: "Domingo",   abre: "17:00", cierra: "02:00" }
+  ],
+  nota_horario: "En feriados (Navidad, Año Nuevo) el horario puede variar.",
   modos: ["Delivery", "Recojo en el local", "Para comer aquí"],
   // c = color del brochazo, ci = color del texto encima, pc = color del precio, bg = fondo de la foto
   // tags: "top" = ⭐ De la casa, "hot" = 🌶️ Picante
@@ -406,13 +428,17 @@ var CARTA = {
   $("wa").href = waURL(CARTA.saludo);
   var hasHours = CARTA.horario && CARTA.horario.length === 7, hasPlace = !!CARTA.direccion;
   if (hasHours) {
-    var now = new Date(), idx = (now.getDay() + 6) % 7, h = CARTA.horario[idx];
     var mins = function (s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; };
-    var cur = now.getHours() * 60 + now.getMinutes(), a = mins(h.abre), z = mins(h.cierra); if (z <= a) z += 1440;
-    var open = (cur >= a && cur < z) || (cur + 1440 >= a && cur + 1440 < z);
+    var h12 = function (s) { var m = mins(s), hh = Math.floor(m / 60) % 24, mm = m % 60; return (hh % 12 || 12) + ":" + (mm < 10 ? "0" : "") + mm + (hh < 12 ? " a. m." : " p. m."); };
+    var span = function (x) { var a = mins(x.abre), z = mins(x.cierra); return [a, z <= a ? z + 1440 : z]; };
+    var now = new Date(), idx = (now.getDay() + 6) % 7, cur = now.getHours() * 60 + now.getMinutes();
+    var hoy = span(CARTA.horario[idx]), ayer = span(CARTA.horario[(idx + 6) % 7]);
+    var openToday = cur >= hoy[0] && cur < hoy[1], openLate = cur + 1440 < ayer[1];   // madrugada: sigue el horario de ayer
+    var open = openToday || openLate, h = openLate && !openToday ? CARTA.horario[(idx + 6) % 7] : CARTA.horario[idx];
     $("h-status").hidden = false; $("h-status").classList.toggle("closed", !open);
-    $("h-status").querySelector("span").textContent = open ? "Abierto ahora · hasta las " + h.cierra : "Cerrado ahora · hoy de " + h.abre + " a " + h.cierra;
-    $("hours").innerHTML = CARTA.horario.map(function (x, i) { return "<tr" + (i === idx ? ' class="today"' : "") + "><td>" + esc(x.dia) + "</td><td>" + esc(x.abre) + " – " + esc(x.cierra) + "</td></tr>"; }).join("");
+    $("h-status").querySelector("span").textContent = open ? "Abierto ahora · hasta las " + h12(h.cierra) : "Cerrado ahora · abre a las " + h12(h.abre);
+    $("hours").innerHTML = CARTA.horario.map(function (x, i) { return "<tr" + (i === idx ? ' class="today"' : "") + "><td>" + esc(x.dia) + "</td><td>" + h12(x.abre) + " – " + h12(x.cierra) + "</td></tr>"; }).join("") +
+      (CARTA.nota_horario ? '<tr><td colspan="2" class="hnote">' + esc(CARTA.nota_horario) + "</td></tr>" : "");
   } else $("info-hours").remove();
   if (hasPlace) {
     $("addr").textContent = CARTA.direccion;
@@ -421,6 +447,7 @@ var CARTA = {
     if (CARTA.instagram) $("ig").href = CARTA.instagram; else $("ig").remove();
   } else $("info-place").remove();
   if (hasHours || hasPlace) { $("info").hidden = false; if (hasHours && hasPlace) $("info-cols").classList.add("two"); }
+  if (CARTA.resenas) { $("rev").hidden = false; $("rev").href = CARTA.resenas; $("h-rev").hidden = false; $("h-rev").href = CARTA.resenas; }
 
   // ---- carta ----
   function ctl(p) {
