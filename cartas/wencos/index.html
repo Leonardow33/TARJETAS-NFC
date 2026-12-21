@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wencos Fast Food · Carta</title>
+<meta name="description" content="Carta digital de Wencos Fast Food: broaster, alitas, hamburguesas, salchipapas, sándwiches, platos a la carta, bebidas y super combos. Arma tu pedido y envíalo por WhatsApp.">
+<meta name="theme-color" content="#0d0d0f">
+<meta property="og:title" content="Wencos Fast Food · Carta digital">
+<meta property="og:description" content="Mira la carta, arma tu pedido y envíalo por WhatsApp.">
+<meta property="og:image" content="logo.jpg">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<style>
+  /* Colores de la carta impresa de Wencos */
+  :root {
+    --bg: #0d0d0f; --card: #19191c; --card2: #222226; --line: #2c2c31; --ink: #ffffff; --muted: #a9a9b2;
+    --yellow: #ffc40c; --orange: #f26522; --teal: #13b3ad; --red: #e52420; --green: #25d366;
+    --disp: Impact, "Haettenschweiler", "Arial Narrow Bold", "Avenir Next Condensed", "sans-serif-condensed", "Roboto Condensed", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 122px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.45;
+  }
+  .disp { font-family: var(--disp); font-weight: 800; font-stretch: condensed; text-transform: uppercase; letter-spacing: .02em; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- Portada: franjas amarilla, naranja y turquesa como la carta impresa ---- */
+  .hero { position: relative; overflow: hidden; text-align: center; padding: max(26px, env(safe-area-inset-top)) 18px 34px; background: #000; }
+  .hero .bands { position: absolute; inset: 0 0 auto 0; width: 100%; height: 74%; display: block; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 58%, #000 78%); pointer-events: none; }
+  .hero > *:not(.bands) { position: relative; z-index: 1; }
+  .logo {
+    width: 178px; height: 178px; margin: 6px auto 12px; border-radius: 50%; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 5px #000, 0 0 0 9px rgba(255,255,255,.9), 0 18px 40px rgba(0,0,0,.6);
+    animation: pop .7s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .logo img { width: 100%; height: 100%; display: block; transform: scale(1.18); }
+  @keyframes pop { from { transform: scale(.6) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .lema { margin: 4px auto 0; max-width: 330px; color: #e9e9ee; font-size: 1rem; font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 99px; padding: 6px 13px; font-size: .84rem; font-weight: 600; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #7dff8a; box-shadow: 0 0 0 4px rgba(125,255,138,.22); }
+  .status.closed i { background: #ff6b6b; box-shadow: 0 0 0 4px rgba(255,107,107,.22); }
+  .hero-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .hbtn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: .98rem; padding: 12px 18px; border-radius: 14px; border: 0; cursor: pointer; }
+  .hbtn.main { background: var(--yellow); color: #111; box-shadow: 0 10px 24px rgba(255,196,12,.35); }
+  .hbtn.wa { background: var(--green); color: #fff; box-shadow: 0 10px 24px rgba(37,211,102,.35); }
+  .hbtn svg { width: 18px; height: 18px; }
+
+  /* ---- Barra: buscador y categorías ---- */
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(13,13,15,.93); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 10px 0 8px; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 0 14px; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+  .search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .search input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; padding: 10px 0; color: var(--ink); min-width: 0; }
+  .search input::placeholder { color: #75757e; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 9px 14px 2px; margin: 0 -14px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 13px; font-size: .86rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, border-color .2s, transform .15s; }
+  .chip:active { transform: scale(.95); }
+  .chip.on { background: var(--c, var(--yellow)); color: var(--ci, #111); border-color: var(--c, var(--yellow)); }
+  .chip.f.on { background: #fff; color: #111; border-color: #fff; }
+  .chip.sep { border: 0; background: none; padding: 7px 0; color: #444; cursor: default; }
+
+  /* ---- Secciones con título en brochazo ---- */
+  main { padding: 4px 0 40px; }
+  section.cat { padding-top: 22px; }
+  .brush { position: relative; display: inline-block; margin: 4px 0 4px -4px; padding: 8px 26px 6px 18px; color: var(--ci); font-size: 2rem; line-height: 1; }
+  .brush::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); transform: rotate(-1.2deg);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M5 9 L22 5 L40 8 L63 3 L92 7 L121 2 L152 6 L186 1 L216 5 L249 2 L279 6 L297 4 L292 17 L299 29 L293 41 L298 55 L271 52 L241 58 L206 53 L171 58 L136 54 L101 59 L71 53 L41 58 L13 54 L2 57 L7 44 L1 31 L8 19Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M5 9 L22 5 L40 8 L63 3 L92 7 L121 2 L152 6 L186 1 L216 5 L249 2 L279 6 L297 4 L292 17 L299 29 L293 41 L298 55 L271 52 L241 58 L206 53 L171 58 L136 54 L101 59 L71 53 L41 58 L13 54 L2 57 L7 44 L1 31 L8 19Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  .cat-head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 12px; isolation: isolate; }
+  .cat-head small { color: var(--muted); font-weight: 600; font-size: .8rem; margin-bottom: 8px; }
+  .sub { margin: 6px 0 12px; color: var(--c); font-size: 1.15rem; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+  .dish { display: flex; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px; position: relative; transition: border-color .2s, box-shadow .2s; }
+  .dish.sel { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 10px 26px rgba(0,0,0,.35); }
+  .photo { width: 92px; height: 92px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 2.7rem; position: relative; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.4), transparent 55%); }
+  .photo span { position: relative; z-index: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .info h3 { margin: 1px 0 3px; font-size: 1.22rem; line-height: 1.05; }
+  .info p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.38; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-size: .7rem; font-weight: 800; border-radius: 99px; padding: 3px 8px; }
+  .tag.top { background: rgba(255,196,12,.16); color: var(--yellow); }
+  .tag.hot { background: rgba(229,36,32,.2); color: #ff6f5e; }
+  .price { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .price b { font-family: var(--disp); font-weight: 800; font-size: 1.35rem; color: var(--pc); letter-spacing: .02em; }
+
+  /* botón agregar y cantidad */
+  .add { border: 0; cursor: pointer; background: var(--c); color: var(--ci); font-weight: 800; border-radius: 99px; padding: 7px 14px; font-size: .88rem; display: inline-flex; align-items: center; gap: 5px; transition: transform .12s; }
+  .add:active { transform: scale(.92); }
+  .step { display: inline-flex; align-items: center; background: var(--card2); border: 1px solid var(--c); border-radius: 99px; overflow: hidden; }
+  .step button { border: 0; background: none; width: 34px; height: 32px; font-size: 1.15rem; font-weight: 800; cursor: pointer; color: var(--ink); }
+  .step span { min-width: 20px; text-align: center; font-weight: 800; }
+  .bump { animation: bump .3s; }
+  @keyframes bump { 40% { transform: scale(1.18); } }
+
+  /* combos */
+  .combo { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #1c1c20, #121214); border: 1px solid var(--line); border-radius: 20px; padding: 14px; position: relative; overflow: hidden; }
+  .combo::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--k); }
+  .combo .num { flex: none; width: 66px; text-align: center; color: var(--k); line-height: .9; }
+  .combo .num b { display: block; font-size: 2.6rem; }
+  .combo .num small { font-size: .9rem; }
+  .combo .info h3 { font-size: 1.12rem; color: #fff; }
+  .combo .pill { font-family: var(--disp); font-weight: 800; font-size: 1.3rem; background: #fff; color: #111; border: 3px solid var(--red); border-radius: 99px; padding: 3px 12px; transform: rotate(-3deg); display: inline-block; }
+  .combo.sel { border-color: var(--k); box-shadow: 0 0 0 1px var(--k); }
+
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; display: none; }
+  .rv { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .45s ease; }
+  .rv.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } .logo { animation: none; } }
+
+  /* ---- Información ---- */
+  .infobox { margin-top: 30px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 20px 18px; }
+  .infobox h2 { margin: 0 0 10px; font-size: 1.5rem; color: var(--yellow); }
+  .infobox .cols { display: grid; gap: 18px; }
+  @media (min-width: 640px) { .infobox .cols.two { grid-template-columns: 1fr 1fr; } }
+  .hours { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .hours td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .hours td:last-child { text-align: right; color: var(--muted); }
+  .hours tr.today td { color: var(--yellow); font-weight: 700; }
+  .infobox p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
+  .ibtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ibtn { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font-weight: 700; font-size: .88rem; }
+  .ibtn svg { width: 16px; height: 16px; }
+  footer { text-align: center; color: #75757e; font-size: .78rem; padding: 26px 16px calc(110px + env(safe-area-inset-bottom)); }
+
+  /* ---- Flotantes: WhatsApp, pedido y volver arriba ---- */
+  .fwa { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; font-weight: 800; background: var(--green); border-radius: 99px; padding: 13px 18px 13px 14px; box-shadow: 0 12px 26px rgba(37,211,102,.4); transition: transform .25s, opacity .25s; }
+  .fwa svg { width: 24px; height: 24px; }
+  .fwa.hide { transform: translateY(90px); opacity: 0; pointer-events: none; }
+  .cartbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 31; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; background: var(--yellow); color: #111; border: 0; border-radius: 18px; padding: 12px 14px; box-shadow: 0 14px 34px rgba(0,0,0,.55); cursor: pointer; transform: translateY(130%); transition: transform .3s cubic-bezier(.2,1.2,.4,1); text-align: left; }
+  .cartbar.show { transform: none; }
+  .cartbar .ic { width: 40px; height: 40px; border-radius: 12px; background: #111; color: var(--yellow); display: grid; place-items: center; font-weight: 900; position: relative; flex: none; }
+  .cartbar .ic svg { width: 22px; height: 22px; }
+  .cartbar .ic b { position: absolute; top: -6px; right: -6px; background: var(--red); color: #fff; font-size: .72rem; min-width: 20px; height: 20px; border-radius: 99px; display: grid; place-items: center; padding: 0 5px; }
+  .cartbar .tx { flex: 1; line-height: 1.2; }
+  .cartbar .tx small { display: block; font-size: .78rem; font-weight: 700; opacity: .75; }
+  .cartbar .tx strong { font-family: var(--disp); font-size: 1.35rem; letter-spacing: .02em; }
+  .cartbar .go { font-weight: 800; font-size: .92rem; background: #111; color: #fff; border-radius: 12px; padding: 9px 12px; }
+  .top { position: fixed; left: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--card2); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 22px rgba(0,0,0,.45); opacity: 0; transform: translateY(12px); pointer-events: none; transition: .25s; }
+  .top.show { opacity: 1; transform: none; pointer-events: auto; }
+  .top svg { width: 20px; height: 20px; }
+  body.has-cart .top { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+  /* ---- Hoja del pedido ---- */
+  .shade { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .shade.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 620px; margin: 0 auto; max-height: 88vh; display: flex; flex-direction: column; background: #151518; border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; transform: translateY(105%); transition: transform .3s cubic-bezier(.2,1,.4,1); }
+  .sheet.open { transform: none; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 8px; }
+  .sheet header h2 { margin: 0; font-size: 1.7rem; color: var(--yellow); }
+  .sheet .x { border: 0; background: var(--card2); width: 38px; height: 38px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
+  .sheet .body { overflow-y: auto; padding: 0 18px 10px; }
+  .line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line .em { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 1.4rem; flex: none; }
+  .line .nm { flex: 1; min-width: 0; }
+  .line .nm b { display: block; font-size: .95rem; line-height: 1.2; }
+  .line .nm small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
+  .line .nm small.ds { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .line .st { font-weight: 800; white-space: nowrap; }
+  .field { margin-top: 12px; }
+  .field label { display: block; font-size: .8rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 96px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 9px 8px; font-weight: 700; font-size: .86rem; cursor: pointer; }
+  .seg button.on { background: var(--teal); border-color: var(--teal); color: #061f1e; }
+  .field input, .field textarea { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; outline: 0; }
+  .field textarea { min-height: 64px; resize: vertical; }
+  .field input:focus, .field textarea:focus { border-color: var(--yellow); }
+  .sheet .foot { padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #101012; }
+  .tot { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .tot span { color: var(--muted); font-weight: 700; }
+  .tot b { font-family: var(--disp); font-size: 1.9rem; color: var(--yellow); letter-spacing: .02em; }
+  .send { width: 100%; border: 0; cursor: pointer; background: var(--green); color: #fff; font-weight: 800; font-size: 1.02rem; border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .send svg { width: 22px; height: 22px; }
+  .clear { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--muted); font-size: .84rem; text-decoration: underline; cursor: pointer; }
+  .note { color: var(--muted); font-size: .78rem; margin: 8px 0 0; text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 50; transform: translate(-50%, 20px); background: #fff; color: #111; font-weight: 800; font-size: .88rem; padding: 9px 16px; border-radius: 99px; opacity: 0; pointer-events: none; transition: .25s; white-space: nowrap; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg class="bands" viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#ffc40c" d="M0 0H146L138 30 150 62 134 96 147 132 131 168 145 204 129 240 141 300H0Z"/>
+    <path fill="#f26522" d="M128 0H272L262 34 276 70 259 104 273 142 256 178 270 214 254 252 266 300H120L132 258 118 220 134 182 120 146 136 108 122 72 136 36Z"/>
+    <path fill="#13b3ad" d="M258 0H390V300H252L264 262 250 226 266 188 252 150 268 114 254 78 268 40Z"/>
+    <g fill="#000" opacity=".9">
+      <path d="M0 250C40 232 70 262 110 244S170 226 210 248 290 232 330 252 370 238 390 246V300H0Z"/>
+      <circle cx="34" cy="226" r="5"/><circle cx="58" cy="236" r="3"/><circle cx="300" cy="230" r="4"/><circle cx="352" cy="220" r="6"/><circle cx="190" cy="236" r="3"/>
+    </g>
+    <g stroke="#000" stroke-width="3" stroke-linecap="round" opacity=".55">
+      <path d="M8 40l28-6M12 52l18-3"/><path d="M360 20l24-7M366 33l16-4"/><path d="M196 18l20-5"/>
+    </g>
+  </svg>
+  <h1 class="sr">Wencos Fast Food</h1>
+  <div class="logo"><img src="logo.jpg" alt="Wencos Fast Food" width="178" height="178"></div>
+  <p class="lema" id="h-lema"></p>
+  <div class="status" id="h-status" hidden><i></i><span></span></div>
+  <div class="hero-actions">
+    <a class="hbtn main" href="#carta">Ver la carta</a>
+    <a class="hbtn wa" id="h-wa" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>
+      Pedir por WhatsApp
+    </a>
+  </div>
+</header>
+
+<div class="bar" id="carta">
+  <div class="wrap">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Buscar: alitas, chaufa, combo…" autocomplete="off" aria-label="Buscar en la carta">
+    </label>
+    <nav class="chips" id="chips" aria-label="Categorías"></nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="menu"></div>
+  <p class="empty" id="empty">No encontramos eso. Prueba con otra palabra.</p>
+
+  <section class="infobox rv" id="info" hidden>
+    <div class="cols" id="info-cols">
+      <div id="info-hours">
+        <h2 class="disp">Horario</h2>
+        <table class="hours" id="hours"></table>
+      </div>
+      <div id="info-place">
+        <h2 class="disp">Ubícanos</h2>
+        <p id="addr"></p>
+        <div class="ibtns">
+          <a class="ibtn" id="maps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Cómo llegar</a>
+          <a class="ibtn" id="call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.8 2z"/></svg>Llamar</a>
+          <a class="ibtn" id="ig" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>Instagram</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="foot">Precios en soles (S/).</footer>
+
+<a class="fwa" id="wa" target="_blank" rel="noopener" aria-label="Pedir por WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>
+  Pedir
+</a>
+<button class="cartbar" id="cartbar" aria-label="Ver mi pedido">
+  <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.4 11a2 2 0 01-2 1.8H8.4a2 2 0 01-2-1.8z"/><path d="M9 7V6a3 3 0 016 0v1"/></svg><b id="cb-n">0</b></span>
+  <span class="tx"><small>Mi pedido</small><strong id="cb-t">S/ 0.00</strong></span>
+  <span class="go">Ver pedido</span>
+</button>
+<button class="top" id="top" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+
+<div class="shade" id="shade"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <header><h2 class="disp" id="sh-t">Mi pedido</h2><button class="x" id="sh-x" aria-label="Cerrar">✕</button></header>
+  <div class="body">
+    <div id="lines"></div>
+    <div class="field"><label>¿Cómo lo quieres?</label><div class="seg" id="modo"></div></div>
+    <div class="field" id="f-dir"><label for="o-dir">Dirección y referencia</label><input id="o-dir" autocomplete="street-address" placeholder="Calle, número y una referencia"></div>
+    <div class="field"><label for="o-nom">Tu nombre</label><input id="o-nom" autocomplete="name" placeholder="Para el pedido"></div>
+    <div class="field"><label for="o-not">Notas (sabores de alitas, sin ensalada, cremas…)</label><textarea id="o-not" placeholder="Ej.: combo 1 con alitas BBQ; sin ensalada"></textarea></div>
+  </div>
+  <div class="foot">
+    <div class="tot"><span>Total</span><b id="sh-tot">S/ 0.00</b></div>
+    <button class="send" id="send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>Enviar pedido por WhatsApp</button>
+    <p class="note">Se abre WhatsApp con tu pedido escrito. El local te confirma el total y el tiempo.</p>
+    <button class="clear" id="clear">Vaciar pedido</button>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
+<!-- EDITAR: todos los datos de la carta están aquí (WhatsApp, horario, dirección, platos y precios) -->
+<script>
+var CARTA = {
+  nombre: "Wencos Fast Food",
+  lema: "Broaster, alitas, hamburguesas, salchipapas y super combos",
+  whatsapp: "51910236424",              // EDITAR: WhatsApp Business que recibe los pedidos (51 + número)
+  saludo: "Hola Wencos, quiero hacer un pedido",
+  telefono: "",                          // EDITAR: "+51…" para el botón Llamar (vacío = no sale)
+  instagram: "",                         // EDITAR: link de Instagram (vacío = no sale)
+  direccion: "",                         // EDITAR: dirección del local (vacío = no sale la ubicación)
+  mapa: "",                              // EDITAR: link de Google Maps
+  // EDITAR: horario en horas de 24, de lunes a domingo; null = no se muestra ni el horario ni "abierto/cerrado"
+  horario: null,
+  /* ejemplo:
+  horario: [
+    { dia: "Lunes", abre: "12:00", cierra: "23:00" }, { dia: "Martes", abre: "12:00", cierra: "23:00" },
+    { dia: "Miércoles", abre: "12:00", cierra: "23:00" }, { dia: "Jueves", abre: "12:00", cierra: "23:00" },
+    { dia: "Viernes", abre: "12:00", cierra: "00:00" }, { dia: "Sábado", abre: "12:00", cierra: "00:00" },
+    { dia: "Domingo", abre: "12:00", cierra: "22:00" }
+  ], */
+  modos: ["Delivery", "Recojo en el local", "Para comer aquí"],
+  // c = color del brochazo, ci = color del texto encima, pc = color del precio, bg = fondo de la foto
+  // tags: "top" = ⭐ De la casa, "hot" = 🌶️ Picante
+  categorias: [
+    { id: "combos", nombre: "Super combos", icono: "🔥", c: "#ffc40c", ci: "#111", pc: "#ffc40c", combos: true, platos: [
+      { n: "Combo 1", d: "Arroz chaufa + 4 alitas (cualquier sabor) + papas + gaseosa personal", p: 18, k: "#e52420" },
+      { n: "Combo 2", d: "2 arroz chaufa + gaseosa 500 ml", p: 15, k: "#ffc40c" },
+      { n: "Combo 3", d: "18 alitas (3 sabores) + papas + gaseosa 1 L o bebida 1 L", p: 55, k: "#f26522" },
+      { n: "Combo 4", d: "2 hamburguesas Royal + Inca Kola gordita", p: 26, k: "#13b3ad" }
+    ]},
+    { id: "broaster", nombre: "Broaster", sub: "Crispy", icono: "🍗", c: "#e52420", ci: "#fff", pc: "#ff6f5e", bg: ["#ffd36b", "#e8861f"], platos: [
+      { n: "Pecho broaster", d: "Pecho de pollo + papas + ensalada", p: 15, foto: "🍗" },
+      { n: "Muslo broaster", d: "Entrepierna + papas + ensalada", p: 13, foto: "🍗" },
+      { n: "Alitas broaster", d: "4 piezas + papas + ensalada", p: 12, foto: "🍗" },
+      { n: "Crispy burger", d: "Filete crispy + papas + ensalada", p: 13, foto: "🍔" }
+    ]},
+    { id: "alitas", nombre: "Alitas", sub: "Wings (6 piezas de alitas + papas)", icono: "🍗", c: "#13b3ad", ci: "#06201f", pc: "#ffc40c", bg: ["#ffb347", "#d2481b"], platos: [
+      { n: "Alitas mixtas", d: "6 alas y 2 sabores", p: 20, foto: "🍗" },
+      { n: "Ronda de alitas", d: "12 alas y 3 sabores", p: 35, foto: "🍗" },
+      { n: "Búfalo", d: "6 piezas de alitas + papas", p: 18, foto: "🔥", tags: ["hot"] },
+      { n: "BBQ", d: "6 piezas de alitas + papas", p: 18, foto: "🍖" },
+      { n: "Maracuyá", d: "6 piezas de alitas + papas", p: 18, foto: "🍗" },
+      { n: "Acevichada", d: "6 piezas de alitas + papas", p: 18, foto: "🍋" },
+      { n: "BBQ picante", d: "6 piezas de alitas + papas", p: 18, foto: "🌶️", tags: ["hot"] },
+      { n: "Anticuchera", d: "6 piezas de alitas + papas", p: 18, foto: "🍢" },
+      { n: "Teriyaki", d: "6 piezas de alitas + papas", p: 18, foto: "🍗" },
+      { n: "Honey mustard", d: "6 piezas de alitas + papas", p: 18, foto: "🍯" }
+    ]},
+    { id: "hamburguesas", nombre: "Hamburguesas", sub: "Hamburguesa de 150 gr con papas y ensalada", icono: "🍔", c: "#f26522", ci: "#fff", pc: "#ff8a4c", bg: ["#ffd88a", "#f28a3a"], platos: [
+      { n: "Clásica", d: "Hamburguesa de 150 gr + papas + ensalada", p: 10, foto: "🍔" },
+      { n: "Royal", d: "Hamburguesa de 150 gr + huevo + jamón + queso + papas + ensalada", p: 13, foto: "🍔" },
+      { n: "Wencos", d: "Hamburguesa de 150 gr + tocino + huevo + abundante queso fundido + papas + ensalada", p: 17, foto: "🍔", tags: ["top"] },
+      { n: "Choriburguer", d: "Hamburguesa de 150 gr + chorizo + papas + ensalada", p: 13, foto: "🍔" },
+      { n: "Americana", d: "Hamburguesa de 150 gr + huevo + jamón + queso + papas + ensalada", p: 14, foto: "🍔" },
+      { n: "Hawaiana", d: "Hamburguesa de 150 gr + piña + queso + papas + ensalada", p: 13, foto: "🍍" },
+      { n: "A lo pobre", d: "Hamburguesa de 150 gr + carne + plátano + huevo + papas + ensalada", p: 14, foto: "🍳" }
+    ]},
+    { id: "salchipapas", nombre: "Salchipapas", sub: "Con hot dog ahumado, papas y ensalada", icono: "🌭", c: "#13b3ad", ci: "#06201f", pc: "#3fd6d0", bg: ["#ffe08a", "#e9a23b"], platos: [
+      { n: "Clásica", d: "Hot dog ahumado + papas + ensalada", p: 10, foto: "🌭" },
+      { n: "A lo pobre", d: "Hot dog ahumado + huevo + plátano + papas + ensalada", p: 14, foto: "🍳" },
+      { n: "Salchiwencos", d: "Hot dog ahumado + huevo + plátano + papas + ensalada", p: 17, foto: "🌭", tags: ["top"] },
+      { n: "Salchibroaster", d: "Hot dog ahumado + muslo broaster + papas + ensalada", p: 16, foto: "🍗" },
+      { n: "Salchinuggets", d: "Hot dog ahumado + 4 piezas de nuggets + papas + ensalada", p: 15, foto: "🍟" },
+      { n: "Salchifilete", d: "Hot dog ahumado + filete de pollo + queso fundido + huevo + papas + ensalada", p: 15, foto: "🧀" },
+      { n: "Salchipollo", d: "Hot dog ahumado + pollo deshilachado + papas + ensalada", p: 15, foto: "🍗" },
+      { n: "Salchicecina", d: "Hot dog ahumado + cecina + chorizo amazónico + papas + ensalada", p: 15, foto: "🥓" },
+      { n: "Salchialitas", d: "Hot dog ahumado + 4 alitas (cualquier sabor) + papas + ensalada", p: 17, foto: "🍗" }
+    ]},
+    { id: "sandwich", nombre: "Sandwich", icono: "🥪", c: "#ffffff", ci: "#111", pc: "#ffffff", bg: ["#f3e2c0", "#d9a86a"], platos: [
+      { n: "Sandwich de pollo", d: "Pollo deshilachado + papas + ensalada", p: 12, foto: "🥪" },
+      { n: "Sandwich a la plancha", d: "Filete de pollo + papas + ensalada", p: 10, foto: "🥪" },
+      { n: "Sandwich a lo pobre", d: "Filete de pollo a la plancha + plátano + huevo + papas + ensalada", p: 14, foto: "🍳" },
+      { n: "Sandwich a la BBQ", d: "Filete de pollo a la plancha + tocino + salsa BBQ + papas + ensalada", p: 15, foto: "🥓" }
+    ]},
+    { id: "platos", nombre: "Platos a la carta", icono: "🍛", c: "#13b3ad", ci: "#06201f", pc: "#3fd6d0", bg: ["#ffd9a8", "#d98a4a"], platos: [
+      { n: "Lomo saltado", d: "Plato a la carta", p: 15, foto: "🥩" },
+      { n: "Saltado de pollo", d: "Plato a la carta", p: 14, foto: "🍗" },
+      { n: "Chaufa de pollo", d: "Plato a la carta", p: 12, foto: "🍚" },
+      { n: "Chaufa de carne", d: "Plato a la carta", p: 13, foto: "🍚" },
+      { n: "Chaufa mixto", d: "Plato a la carta", p: 15, foto: "🍚" },
+      { n: "Pollo a la plancha", d: "Plato a la carta", p: 15, foto: "🍗" },
+      { n: "Chaufa amazónico", d: "Plato a la carta", p: 15, foto: "🍚" },
+      { n: "Arroz a la cubana", d: "Plato a la carta", p: 10, foto: "🍳" }
+    ]},
+    { id: "porciones", nombre: "Porciones", icono: "🍟", c: "#f26522", ci: "#fff", pc: "#ff8a4c", bg: ["#ffe08a", "#f0a13c"], platos: [
+      { n: "Porción de papas", d: "Porción", p: 6, foto: "🍟" },
+      { n: "Porción de arroz blanco", d: "Porción", p: 3, foto: "🍚" },
+      { n: "Porción de chaufa", d: "Porción", p: 5, foto: "🍚" }
+    ]},
+    { id: "bebidas", nombre: "Bebidas", icono: "🥤", c: "#f26522", ci: "#fff", pc: "#ff8a4c", bg: ["#9fe7e3", "#13b3ad"], platos: [
+      { n: "Maracuyá 1 L", d: "Jarra de 1 litro", p: 10, foto: "🧃" },
+      { n: "Limonada 1 L", d: "Jarra de 1 litro", p: 10, foto: "🍋" },
+      { n: "Chicha morada 1 L", d: "Jarra de 1 litro", p: 10, foto: "🍇" },
+      { n: "Inca Kola gordita", d: "Botella de vidrio", p: 5, foto: "🥤" },
+      { n: "Gaseosa personal", d: "Personal", p: 3.5, foto: "🥤" },
+      { n: "Gaseosa 1 L", d: "1 litro", p: 6, foto: "🥤" },
+      { n: "Gaseosa 1 ½ L", d: "1.5 litros", p: 8, foto: "🥤" },
+      { n: "Chilcano de limón", d: "Coctel", p: 12, foto: "🍸" },
+      { n: "Machupichu", d: "Coctel", p: 15, foto: "🍹" },
+      { n: "Algarrobina", d: "Coctel", p: 15, foto: "🍹" }
+    ]}
+  ]
+};
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function norm(t) { t = String(t).toLowerCase(); return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t; }
+  function sol(n) { return "S/ " + n.toFixed(2); }
+  function waURL(txt) { return "https://wa.me/" + CARTA.whatsapp + "?text=" + encodeURIComponent(txt); }
+  var CATS = CARTA.categorias, ITEMS = {};
+  CATS.forEach(function (c) { c.platos.forEach(function (p, i) { p.key = c.id + "-" + i; p.cat = c; ITEMS[p.key] = p; }); });
+
+  // ---- portada e información ----
+  $("h-lema").textContent = CARTA.lema;
+  $("h-wa").href = waURL(CARTA.saludo);
+  $("wa").href = waURL(CARTA.saludo);
+  var hasHours = CARTA.horario && CARTA.horario.length === 7, hasPlace = !!CARTA.direccion;
+  if (hasHours) {
+    var now = new Date(), idx = (now.getDay() + 6) % 7, h = CARTA.horario[idx];
+    var mins = function (s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; };
+    var cur = now.getHours() * 60 + now.getMinutes(), a = mins(h.abre), z = mins(h.cierra); if (z <= a) z += 1440;
+    var open = (cur >= a && cur < z) || (cur + 1440 >= a && cur + 1440 < z);
+    $("h-status").hidden = false; $("h-status").classList.toggle("closed", !open);
+    $("h-status").querySelector("span").textContent = open ? "Abierto ahora · hasta las " + h.cierra : "Cerrado ahora · hoy de " + h.abre + " a " + h.cierra;
+    $("hours").innerHTML = CARTA.horario.map(function (x, i) { return "<tr" + (i === idx ? ' class="today"' : "") + "><td>" + esc(x.dia) + "</td><td>" + esc(x.abre) + " – " + esc(x.cierra) + "</td></tr>"; }).join("");
+  } else $("info-hours").remove();
+  if (hasPlace) {
+    $("addr").textContent = CARTA.direccion;
+    if (CARTA.mapa) $("maps").href = CARTA.mapa; else $("maps").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(CARTA.direccion);
+    if (CARTA.telefono) $("call").href = "tel:" + CARTA.telefono; else $("call").remove();
+    if (CARTA.instagram) $("ig").href = CARTA.instagram; else $("ig").remove();
+  } else $("info-place").remove();
+  if (hasHours || hasPlace) { $("info").hidden = false; if (hasHours && hasPlace) $("info-cols").classList.add("two"); }
+
+  // ---- carta ----
+  function ctl(p) {
+    var q = cart[p.key] || 0;
+    return q ? '<span class="step"><button data-d="-1" aria-label="Quitar uno">−</button><span>' + q + '</span><button data-d="1" aria-label="Agregar otro">+</button></span>'
+             : '<button class="add" data-d="1">+ Agregar</button>';
+  }
+  function dishHTML(p) {
+    var c = p.cat, tags = p.tags || [], sel = cart[p.key] ? " sel" : "";
+    var key = ' data-key="' + p.key + '" data-k="' + esc(norm(c.nombre + " " + p.n + " " + p.d)) + '" data-t="' + tags.join(" ") + '" data-p="' + p.p + '"';
+    if (c.combos) {
+      var num = p.n.replace(/\D+/g, "");
+      return '<article class="combo rv' + sel + '" style="--k:' + p.k + ';--c:' + p.k + ';--ci:#111"' + key + '>' +
+        '<div class="num disp"><small>Combo</small><b>' + esc(num) + '</b></div>' +
+        '<div class="info"><h3 class="disp">' + esc(p.d) + '</h3>' +
+        '<div class="price"><span class="pill">' + sol(p.p) + '</span><span class="ctl">' + ctl(p) + "</span></div></div></article>";
+    }
+    var img = /\.(jpe?g|png|webp)$/i.test(p.foto || "") ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">' : "<span>" + (p.foto || c.icono) + "</span>";
+    return '<article class="dish rv' + sel + '"' + key + '>' +
+      '<div class="photo" style="background:linear-gradient(135deg,' + c.bg[0] + "," + c.bg[1] + ')">' + img + "</div>" +
+      '<div class="info"><h3 class="disp">' + esc(p.n) + "</h3><p>" + esc(p.d) + "</p>" +
+      (tags.length ? '<div class="tags">' + (tags.indexOf("top") >= 0 ? '<span class="tag top">⭐ De la casa</span>' : "") + (tags.indexOf("hot") >= 0 ? '<span class="tag hot">🌶️ Picante</span>' : "") + "</div>" : "") +
+      '<div class="price"><b>' + sol(p.p) + '</b><span class="ctl">' + ctl(p) + "</span></div></div></article>";
+  }
+  var cart = {};
+  try { cart = JSON.parse(localStorage.getItem("wencos-pedido") || "{}") || {}; } catch (e) { cart = {}; }
+  Object.keys(cart).forEach(function (k) { if (!ITEMS[k] || !(cart[k] > 0)) delete cart[k]; });
+
+  $("menu").innerHTML = CATS.map(function (c) {
+    return '<section class="cat" id="c-' + c.id + '" style="--c:' + c.c + ";--ci:" + c.ci + ";--pc:" + c.pc + '">' +
+      '<div class="cat-head"><h2 class="brush disp">' + esc(c.nombre) + "</h2><small>" + c.platos.length + (c.combos ? " combos" : " opciones") + "</small></div>" +
+      (c.sub ? '<div class="sub disp">' + esc(c.sub) + "</div>" : "") +
+      '<div class="grid">' + c.platos.map(dishHTML).join("") + "</div></section>";
+  }).join("");
+
+  $("chips").innerHTML = CATS.map(function (c, i) {
+    return '<button class="chip' + (i ? "" : " on") + '" data-c="' + c.id + '" style="--c:' + c.c + ";--ci:" + c.ci + '">' + c.icono + " " + esc(c.nombre) + "</button>";
+  }).join("") + '<span class="chip sep">|</span><button class="chip f" data-f="top">⭐ De la casa</button><button class="chip f" data-f="hot">🌶️ Picantes</button><button class="chip f" data-f="cheap">💰 Hasta S/ 10</button>';
+
+  // ---- buscador y filtros ----
+  var filtro = "";
+  function apply() {
+    var q = norm($("q").value.trim()), any = false;
+    [].forEach.call(document.querySelectorAll(".cat"), function (sec) {
+      var vis = 0;
+      [].forEach.call(sec.querySelectorAll("[data-key]"), function (d) {
+        var f = !filtro || (filtro === "cheap" ? +d.dataset.p <= 10 : d.dataset.t.indexOf(filtro) >= 0);
+        var ok = (!q || d.dataset.k.indexOf(q) >= 0) && f;
+        d.style.display = ok ? "" : "none"; if (ok) { vis++; d.classList.add("in"); }
+      });
+      sec.style.display = vis ? "" : "none"; if (vis) any = true;
+    });
+    $("empty").style.display = any ? "none" : "block";
+  }
+  $("q").addEventListener("input", apply);
+  $("chips").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".chip"); if (!b || b.classList.contains("sep")) return;
+    if (b.dataset.f) {
+      filtro = filtro === b.dataset.f ? "" : b.dataset.f;
+      [].forEach.call(document.querySelectorAll(".chip.f"), function (x) { x.classList.toggle("on", x.dataset.f === filtro); });
+      apply(); $("carta").scrollIntoView(); return;
+    }
+    var sec = $("c-" + b.dataset.c); if (sec && sec.style.display !== "none") sec.scrollIntoView();
+  });
+
+  // ---- pedido ----
+  function count() { var n = 0; for (var k in cart) n += cart[k]; return n; }
+  function total() { var t = 0; for (var k in cart) t += cart[k] * ITEMS[k].p; return Math.round(t * 100) / 100; }
+  function save() { try { localStorage.setItem("wencos-pedido", JSON.stringify(cart)); } catch (e) {} }
+  var toastT = 0;
+  function toast(t) { var el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove("show"); }, 1400); }
+  function label(p) { return p.cat.combos ? p.n : (p.cat.id === "alitas" && !/alitas/i.test(p.n) ? "Alitas " + p.n : p.cat.id === "salchipapas" && !/^salchi/i.test(p.n) ? "Salchipapa " + p.n.toLowerCase() : p.cat.id === "hamburguesas" ? "Hamburguesa " + (p.n === "A lo pobre" ? "a lo pobre" : p.n) : p.n); }
+  function refresh(key) {
+    if (key) [].forEach.call(document.querySelectorAll('[data-key="' + key + '"]'), function (el) {
+      el.querySelector(".ctl").innerHTML = ctl(ITEMS[key]); el.classList.toggle("sel", !!cart[key]);
+    });
+    var n = count(), t = total();
+    $("cb-n").textContent = n; $("cb-t").textContent = sol(t); $("sh-tot").textContent = sol(t);
+    $("cartbar").classList.toggle("show", n > 0); $("wa").classList.toggle("hide", n > 0);
+    document.body.classList.toggle("has-cart", n > 0);
+    if ($("sheet").classList.contains("open")) lines();
+    save();
+  }
+  function change(key, d) {
+    var q = (cart[key] || 0) + d;
+    if (q > 0) cart[key] = Math.min(q, 99); else delete cart[key];
+    refresh(key);
+    if (d > 0) { toast("Agregado: " + label(ITEMS[key])); var ic = document.querySelector("#cartbar .ic"); ic.classList.remove("bump"); void ic.offsetWidth; ic.classList.add("bump"); }
+  }
+  $("menu").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-d]"); if (!b) return;
+    var card = b.closest("[data-key]"); change(card.dataset.key, +b.dataset.d);
+  });
+
+  // hoja del pedido
+  var modo = CARTA.modos[0];
+  $("modo").innerHTML = CARTA.modos.map(function (m) { return '<button data-m="' + esc(m) + '"' + (m === modo ? ' class="on"' : "") + ">" + esc(m) + "</button>"; }).join("");
+  $("modo").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return; modo = b.dataset.m;
+    [].forEach.call($("modo").children, function (x) { x.classList.toggle("on", x === b); });
+    $("f-dir").style.display = modo === "Delivery" ? "" : "none";
+  });
+  function lines() {
+    var ks = Object.keys(cart);
+    $("lines").innerHTML = ks.length ? ks.map(function (k) {
+      var p = ITEMS[k], c = p.cat;
+      return '<div class="line" data-key="' + k + '"><span class="em" style="background:' + (c.combos ? p.k : "linear-gradient(135deg," + c.bg[0] + "," + c.bg[1] + ")") + '">' + (c.combos ? "🔥" : (p.foto || c.icono)) + "</span>" +
+        '<span class="nm"><b>' + esc(label(p)) + "</b>" + (c.combos ? '<small class="ds">' + esc(p.d) + "</small>" : "") + "<small>" + sol(p.p) + " c/u</small></span>" +
+        '<span class="step" style="--c:#3a3a40"><button data-d="-1" aria-label="Quitar uno">−</button><span>' + cart[k] + '</span><button data-d="1" aria-label="Agregar otro">+</button></span>' +
+        '<span class="st">' + sol(cart[k] * p.p) + "</span></div>";
+    }).join("") : '<p class="note">Tu pedido está vacío.</p>';
+  }
+  $("lines").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-d]"); if (!b) return;
+    var k = b.closest("[data-key]").dataset.key, q = (cart[k] || 0) + +b.dataset.d;
+    if (q > 0) cart[k] = Math.min(q, 99); else delete cart[k];
+    refresh(k); if (!count()) close();
+  });
+  function openSheet() { lines(); $("sheet").classList.add("open"); $("shade").classList.add("open"); }
+  function close() { $("sheet").classList.remove("open"); $("shade").classList.remove("open"); }
+  $("cartbar").addEventListener("click", openSheet);
+  $("sh-x").addEventListener("click", close);
+  $("shade").addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  $("clear").addEventListener("click", function () { var ks = Object.keys(cart); cart = {}; ks.forEach(refresh); refresh(); close(); });
+  try { var o = JSON.parse(localStorage.getItem("wencos-datos") || "{}"); $("o-nom").value = o.nom || ""; $("o-dir").value = o.dir || ""; } catch (e) {}
+  $("send").addEventListener("click", function () {
+    var ks = Object.keys(cart); if (!ks.length) return;
+    var nom = $("o-nom").value.trim(), dir = $("o-dir").value.trim(), not = $("o-not").value.trim();
+    if (modo === "Delivery" && !dir) { $("o-dir").focus(); toast("Escribe la dirección para el delivery"); return; }
+    try { localStorage.setItem("wencos-datos", JSON.stringify({ nom: nom, dir: dir })); } catch (e) {}
+    var txt = CARTA.saludo + ":\n\n" + ks.map(function (k) {
+      var p = ITEMS[k]; return "• " + cart[k] + " × " + label(p) + (p.cat.combos ? " (" + p.d + ")" : "") + " — " + sol(cart[k] * p.p);
+    }).join("\n") + "\n\n*Total: " + sol(total()) + "*\n" + modo + (modo === "Delivery" ? ": " + dir : "") +
+      (nom ? "\nA nombre de: " + nom : "") + (not ? "\nNotas: " + not : "");
+    window.open(waURL(txt), "_blank");
+  });
+
+  // ---- categoría activa al hacer scroll y volver arriba ----
+  var chips = [].slice.call(document.querySelectorAll(".chip[data-c]")), lastAct = null;
+  function onScroll() {
+    var y = window.scrollY + 135, act = chips[0];
+    chips.forEach(function (c) { var s = $("c-" + c.dataset.c); if (s.style.display !== "none" && s.offsetTop <= y) act = c; });
+    chips.forEach(function (c) { c.classList.toggle("on", c === act); });
+    if (act && act !== lastAct) { lastAct = act; var box = $("chips"); box.scrollTo({ left: act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2, behavior: "smooth" }); }
+    $("top").classList.toggle("show", window.scrollY > 600);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  $("top").addEventListener("click", function () { window.scrollTo(0, 0); });
+
+  // ---- aparición suave ----
+  var items = document.querySelectorAll(".rv");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -6% 0px" });
+    [].forEach.call(items, function (el) { io.observe(el); });
+  } else [].forEach.call(items, function (el) { el.classList.add("in"); });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
