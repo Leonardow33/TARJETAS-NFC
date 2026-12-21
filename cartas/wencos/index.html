@@ -197,6 +197,8 @@
   .tot b { font-family: var(--disp); font-size: 1.9rem; color: var(--yellow); letter-spacing: .02em; }
   .send { width: 100%; border: 0; cursor: pointer; background: var(--green); color: #fff; font-weight: 800; font-size: 1.02rem; border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .send svg { width: 22px; height: 22px; }
+  .copied { margin-top: 10px; background: rgba(37,211,102,.12); border: 1px solid rgba(37,211,102,.4); border-radius: 12px; padding: 10px 12px; font-size: .84rem; color: #d9fbe6; }
+  .copied pre { margin: 8px 0 0; max-height: 90px; overflow: auto; white-space: pre-wrap; font: .76rem/1.35 ui-monospace, Consolas, monospace; color: var(--muted); user-select: all; -webkit-user-select: all; }
   .clear { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--muted); font-size: .84rem; text-decoration: underline; cursor: pointer; }
   .note { color: var(--muted); font-size: .78rem; margin: 8px 0 0; text-align: center; }
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 50; transform: translate(-50%, 20px); background: #fff; color: #111; font-weight: 800; font-size: .88rem; padding: 9px 16px; border-radius: 99px; opacity: 0; pointer-events: none; transition: .25s; white-space: nowrap; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
@@ -297,7 +299,8 @@
   <div class="foot">
     <div class="tot"><span>Total</span><b id="sh-tot">S/ 0.00</b></div>
     <button class="send" id="send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg>Enviar pedido por WhatsApp</button>
-    <p class="note">Se abre WhatsApp con tu pedido escrito. El local te confirma el total y el tiempo.</p>
+    <p class="note" id="send-note">Se abre WhatsApp con tu pedido escrito. El local te confirma el total y el tiempo.</p>
+    <div class="copied" id="copied" hidden><b>✅ Tu pedido se copió.</b> En el chat de Wencos mantén presionado el cuadro de mensaje, toca <b>Pegar</b> y envíalo.<pre id="copied-txt"></pre></div>
     <button class="clear" id="clear">Vaciar pedido</button>
   </div>
 </section>
@@ -308,7 +311,10 @@
 var CARTA = {
   nombre: "Wencos Fast Food",
   lema: "Broaster, alitas, hamburguesas, salchipapas y super combos",
-  whatsapp: "51910236424",              // EDITAR: WhatsApp Business que recibe los pedidos (51 + número)
+  // EDITAR: WhatsApp de Wencos. Con el número (51 + número) el pedido llega ya escrito en el chat.
+  // Si solo hay link corto de WhatsApp Business (wa.me/message/…), va en walink y el pedido se copia para pegarlo.
+  whatsapp: "51913643673",               // WhatsApp de Wencos (913 643 673)
+  walink: "https://api.whatsapp.com/message/JWEVVHIOO7KLB1?autoload=1&app_absent=0",
   saludo: "Hola Wencos, quiero hacer un pedido",
   telefono: "",                          // EDITAR: "+51…" para el botón Llamar (vacío = no sale)
   instagram: "",                         // EDITAR: link de Instagram (vacío = no sale; aún no tienen)
@@ -418,7 +424,15 @@ var CARTA = {
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function norm(t) { t = String(t).toLowerCase(); return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t; }
   function sol(n) { return "S/ " + n.toFixed(2); }
-  function waURL(txt) { return "https://wa.me/" + CARTA.whatsapp + "?text=" + encodeURIComponent(txt); }
+  function waURL(txt) { return CARTA.whatsapp ? "https://wa.me/" + CARTA.whatsapp + "?text=" + encodeURIComponent(txt) : CARTA.walink; }
+  var COPY = !CARTA.whatsapp;   // con link corto no se puede escribir el mensaje: el pedido se copia
+  function copyText(t) {
+    var ok = false;
+    try { var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); ok = document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
+    try { if (navigator.clipboard) navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+    return ok;
+  }
   var CATS = CARTA.categorias, ITEMS = {};
   CATS.forEach(function (c) { c.platos.forEach(function (p, i) { p.key = c.id + "-" + i; p.cat = c; ITEMS[p.key] = p; }); });
 
@@ -543,6 +557,10 @@ var CARTA = {
   });
 
   // hoja del pedido
+  if (COPY) {
+    $("send").lastChild.textContent = "Copiar pedido y abrir WhatsApp";
+    $("send-note").textContent = "Tu pedido se copia solo y se abre el chat de Wencos: pégalo y envíalo. El local te confirma el total y el tiempo.";
+  }
   var modo = CARTA.modos[0];
   $("modo").innerHTML = CARTA.modos.map(function (m) { return '<button data-m="' + esc(m) + '"' + (m === modo ? ' class="on"' : "") + ">" + esc(m) + "</button>"; }).join("");
   $("modo").addEventListener("click", function (ev) {
@@ -583,6 +601,11 @@ var CARTA = {
       var p = ITEMS[k]; return "• " + cart[k] + " × " + label(p) + (p.cat.combos ? " (" + p.d + ")" : "") + " — " + sol(cart[k] * p.p);
     }).join("\n") + "\n\n*Total: " + sol(total()) + "*\n" + modo + (modo === "Delivery" ? ": " + dir : "") +
       (nom ? "\nA nombre de: " + nom : "") + (not ? "\nNotas: " + not : "");
+    if (COPY) {
+      copyText(txt);
+      $("copied").hidden = false; $("copied-txt").textContent = txt;
+      toast("Pedido copiado: pégalo en el chat");
+    }
     window.open(waURL(txt), "_blank");
   });
 
